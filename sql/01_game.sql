@@ -139,7 +139,7 @@ begin
     select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'score', t.score) order by t.score desc, t.created_at), '[]'::jsonb)
       into leaders
       from (select name, score, created_at from public.game_players where score > 0
-            order by score desc, created_at limit 15) t;
+            order by score desc, created_at limit 8) t;
   end if;
   if p_player is not null then select score into my from public.game_players where id = p_player; end if;
   return jsonb_build_object(

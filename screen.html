@@ -71,14 +71,6 @@ body.full .s-tools:hover{opacity:1}
 .thanks{text-align:center;font-family:var(--serif);font-size:2.2cqw;color:var(--olive);margin-top:1.2cqw;transition:opacity .8s}
 .thanks span{display:block;font-size:1.6cqw;color:var(--muted);margin-top:.4cqw}
 .thanks.hide{opacity:0}
-.board{min-width:62cqw;padding:1.6cqw 4cqw}
-.board h2{font-size:2.8cqw;margin:0 0 .8cqw}
-.board .thanks{margin-top:.8cqw}
-.board .drum{margin-top:.8cqw}
-#bRest{display:grid;grid-auto-flow:column;grid-template-columns:1fr 1fr;column-gap:2.4cqw;row-gap:.3cqw;margin-top:.8cqw}
-#bRest:empty{display:none}
-#bRest li{font-size:1.55cqw;padding:.3cqw .8cqw}
-#bRest li .rk{width:2.5cqw;height:2.5cqw;font-size:1.3cqw}
 @keyframes champ{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
 @keyframes pulse{50%{opacity:.45}}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -105,7 +97,7 @@ body.full .s-tools:hover{opacity:1}
     <div class="overlay" id="sWinner" hidden>
       <div class="o-card"><div class="o-kicker" id="oKicker"></div><div class="o-name" id="oName"></div><div class="o-ans">答案：<b id="oAns"></b></div></div>
     </div>
-    <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol><ol id="bRest"></ol><div class="drum" id="bDrum" hidden>冠軍是……</div><div class="thanks" id="bThanks" hidden>謝謝大家一起玩！<span>— 哲鳴 &amp; 心萱</span></div></div></div>
+    <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol><div class="drum" id="bDrum" hidden>冠軍是……</div><div class="thanks" id="bThanks" hidden>謝謝大家一起玩！<span>— 哲鳴 &amp; 心萱</span></div></div></div>
     <canvas id="confetti"></canvas>
   </div>
 </main>

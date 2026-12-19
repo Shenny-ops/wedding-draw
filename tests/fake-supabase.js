@@ -28,7 +28,7 @@
       return { status: st, round: s.round_id, index: q ? sorted(db).indexOf(q) + 1 : 0, total: db.questions.length, question: q ? q.question : '',
         ends_at: iso(s.ends_at), now: iso(Date.now()), seconds: s.seconds, time_up: tu, winner: w ? w.name : null,
         answer: (st === 'won' || st === 'revealed') && q ? (q.show_answer || q.answers[0]) : null, board: s.board, final: s.final,
-        leaders: s.board ? db.players.filter(p => p.score > 0).sort((x, y) => y.score - x.score).slice(0, 15).map(p => ({ name: p.name, score: p.score })) : null,
+        leaders: s.board ? db.players.filter(p => p.score > 0).sort((x, y) => y.score - x.score).slice(0, 8).map(p => ({ name: p.name, score: p.score })) : null,
         my_score: me ? me.score : null, player_ok: !(a && a.p_player) || !!me };
     },
     game_join(db, a) { const n = (a.p_name || '').trim(); if (!n || n.length > 12) return { ok: false, reason: 'bad_name' }; const p = { id: uuid(), secret: uuid(), name: n, score: 0, last: 0 }; db.players.push(p); return { ok: true, id: p.id, secret: p.secret, name: n }; },
