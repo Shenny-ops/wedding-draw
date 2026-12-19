@@ -145,13 +145,14 @@ begin
   if st = 'open' and s.ends_at is not null and now() >= s.ends_at then st := 'revealed'; tu := true; end if;
   select g.name into win from public.game_guesses g where g.id = s.winner_guess_id;
   -- 提示：新人按「顯示提示」，或倒數剩 30 秒（短於 60 秒的題目改成剩一半時間）自動出現
+  -- 沒填提示時，用第一個正確答案（中文）算字數，公布答案有加英文也不會算錯
   if st = 'open' and q.id is not null then
     showhint := s.hint_shown or (s.ends_at is not null and s.seconds > 0
       and s.ends_at - now() <= make_interval(secs => least(30, s.seconds / 2.0)));
     if showhint then
       hint := coalesce(nullif(q.hint, ''),
-        repeat('□', char_length(coalesce(nullif(q.show_answer, ''), q.answers[1], ''))) || '（' ||
-        char_length(coalesce(nullif(q.show_answer, ''), q.answers[1], '')) || ' 個字）');
+        repeat('□', char_length(coalesce(q.answers[1], nullif(q.show_answer, ''), ''))) || '（' ||
+        char_length(coalesce(q.answers[1], nullif(q.show_answer, ''), '')) || ' 個字）');
     end if;
   end if;
   if s.board then

@@ -59,7 +59,7 @@
   function render() {
     const p = pub, st = p.status;
     $('sNo').textContent = 'Q' + (p.index || '-');
-    $('sQ').textContent = p.question || '題目準備中';
+    G.setBi($('sQ'), p.question || '題目準備中', 'q');
     const sh = $('sHint'), ht = p.hint ? '提示：' + p.hint : '';
     if (sh.textContent !== ht) { sh.textContent = ht; if (ht && !hintPlayed) { hintPlayed = true; tone([784, 988], .12); } }
     sh.hidden = !ht; if (!ht) hintPlayed = false;
@@ -78,7 +78,7 @@
       w.hidden = false;
       const manual = guesses.some(g => g.manual);
       $('oKicker').textContent = st === 'won' ? (manual ? '新人判定答對' : '搶答成功') : (p.time_up ? '時間到' : '公布答案');
-      $('oName').textContent = p.answer || '';
+      G.setBi($('oName'), p.answer || '', 'a');
       const who = $('oWho'); who.textContent = '';
       if (st === 'won') { const b = document.createElement('b'); b.textContent = p.winner; who.append(b, ' 答對了！'); }
       else who.textContent = '沒有人猜到！';

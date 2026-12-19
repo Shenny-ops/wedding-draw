@@ -120,5 +120,16 @@
   function secondsLeft(endsAt) { return endsAt ? Math.max(0, Math.ceil((new Date(endsAt).getTime() - now()) / 1000)) : 0; }
   const fmt = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
 
-  window.G = { sb, $, err, net, rpc, requireAdmin, logout, fit, drawSeg, redraw, syncClock, now, secondsLeft, fmt, DRAW_TOPIC: 'game-draw' };
+  // 中英雙語：題目用「 / 」分開；答案是「中文 English」→ 拆成兩行，英文用小字
+  function splitBi(text, kind) {
+    const t = String(text || '');
+    if (kind === 'q') { const i = t.indexOf(' / '); return i > 0 ? [t.slice(0, i), t.slice(i + 3)] : [t, '']; }
+    const m = t.match(/^([^A-Za-z]*[^A-Za-z\s])\s+([A-Za-z].*)$/); return m ? [m[1], m[2]] : [t, ''];
+  }
+  function setBi(el, text, kind) {
+    const [zh, en] = splitBi(text, kind);
+    el.textContent = zh;
+    if (en) { const s = document.createElement('span'); s.className = 'en'; s.textContent = en; el.appendChild(s); }
+  }
+  window.G = { splitBi, setBi, sb, $, err, net, rpc, requireAdmin, logout, fit, drawSeg, redraw, syncClock, now, secondsLeft, fmt, DRAW_TOPIC: 'game-draw' };
 })();

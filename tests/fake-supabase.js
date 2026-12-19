@@ -26,7 +26,7 @@
       const w = db.guesses.find(g => g.id === s.winner_guess_id);
       let hint = null;
       if (st === 'open' && q && (s.hint_shown || (s.ends_at && s.seconds > 0 && s.ends_at - Date.now() <= Math.min(30, s.seconds / 2) * 1000))) {
-        const ans = q.show_answer || q.answers[0] || ''; hint = q.hint || ('□'.repeat(ans.length) + '（' + ans.length + ' 個字）');
+        const ans = q.answers[0] || q.show_answer || ''; hint = q.hint || ('□'.repeat(ans.length) + '（' + ans.length + ' 個字）');
       }
       const me = a && a.p_player ? db.players.find(p => p.id === a.p_player) : null;
       return { status: st, round: s.round_id, index: q ? sorted(db).indexOf(q) + 1 : 0, total: db.questions.length, question: q ? q.question : '',
