@@ -83,7 +83,7 @@
   }
 
   /* 畫面 */
-  let lastRound = null;
+  let lastRound = null, finalAt = 0;
   function render() {
     if (!st || !me) return;
     const s = st, open = s.status === 'open';
@@ -91,14 +91,16 @@
     $('pQ').textContent = s.question || '新人準備中…';
     $('pScore').textContent = (s.my_score || 0) + ' 分';
     const ps = $('pState'); ps.className = 'p-state' + (s.status === 'won' ? ' won' : '');
-    ps.textContent = s.board && s.final ? '遊戲結束，看投影幕的總排名！'
+    if (s.board && s.final) { if (!finalAt) finalAt = Date.now(); } else finalAt = 0;
+    const revealing = finalAt && Date.now() - finalAt < 11000;   // 投影幕揭曉完才在手機顯示排名
+    ps.textContent = s.board && s.final ? (revealing ? '總排名揭曉中，快看投影幕！' : '遊戲結束，謝謝你一起玩！')
       : s.status === 'idle' ? '等新人開始畫，準備好！'
       : open ? '看投影幕，猜到就快打！'
       : s.status === 'won' ? `${s.winner} 搶答成功！答案：${s.answer || ''}`
       : `${s.time_up ? '時間到！' : ''}答案是「${s.answer || ''}」`;
     $('pInput').disabled = !open; $('pSend').disabled = !open || busy;
     if (lastRound !== s.round) { if (lastRound !== null) msg(''); lastRound = s.round; renderHist(); }
-    const lb = $('pLeaders'); lb.hidden = !(s.board && s.leaders && s.leaders.length);
+    const lb = $('pLeaders'); lb.hidden = !(s.board && s.leaders && s.leaders.length) || !!revealing;
     if (!lb.hidden) {
       lb.innerHTML = '';
       s.leaders.forEach((r, i) => { const li = document.createElement('li'); if (r.name === me.name) li.className = 'me';

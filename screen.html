@@ -50,11 +50,11 @@ body.full .s-tools:hover{opacity:1}
 .o-name{font-family:var(--serif);font-size:4.6cqw;font-weight:700;margin:.8cqw 0 .6cqw;line-height:1.2}
 .o-ans{font-size:2.4cqw;color:var(--muted)}
 .o-ans b{color:var(--olive)}
-.board{min-width:46cqw;text-align:left;padding:2.6cqw 4cqw}
-.board h2{font-family:var(--serif);text-align:center;font-size:3.6cqw;margin:0 0 1.6cqw}
-.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7cqw}
-.board li{display:flex;align-items:center;gap:1.4cqw;font-size:2cqw;padding:.6cqw 1cqw;border-radius:.8cqw}
-.board li .rk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ECE6D8;font-weight:700;flex:none}
+.board{min-width:46cqw;text-align:left;padding:2.2cqw 4cqw}
+.board h2{font-family:var(--serif);text-align:center;font-size:3.2cqw;margin:0 0 1.2cqw}
+.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4cqw}
+.board li{display:flex;align-items:center;gap:1.4cqw;font-size:1.9cqw;padding:.4cqw 1cqw;border-radius:.8cqw}
+.board li .rk{width:3cqw;height:3cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ECE6D8;font-weight:700;flex:none}
 .board li .nm{flex:1}
 .board li .pt{font-weight:700;color:var(--olive);font-variant-numeric:tabular-nums}
 .board li.r1{background:var(--gold-soft);font-size:2.6cqw}
@@ -62,6 +62,17 @@ body.full .s-tools:hover{opacity:1}
 .board li.r2 .rk{background:#B9B3A6;color:#fff}
 .board li.r3 .rk{background:#B78A62;color:#fff}
 .board .none{justify-content:center;color:var(--muted)}
+.board li{transition:opacity .6s ease,transform .6s ease}
+.board li.hide{opacity:0;transform:translateY(1.2cqw)}
+.board.final li.r1{font-size:3cqw;padding:.7cqw 1.4cqw;border:.25cqw solid var(--gold)}
+.board.final li.r1 .rk{width:4.2cqw;height:4.2cqw}
+.board.final li.r1:not(.hide){animation:champ .8s ease-out}
+.drum{text-align:center;font-family:var(--serif);font-size:2.6cqw;color:var(--gold);margin-top:1.4cqw;animation:pulse 1s ease-in-out infinite}
+.thanks{text-align:center;font-family:var(--serif);font-size:2.2cqw;color:var(--olive);margin-top:1.2cqw;transition:opacity .8s}
+.thanks span{display:block;font-size:1.6cqw;color:var(--muted);margin-top:.4cqw}
+.thanks.hide{opacity:0}
+@keyframes champ{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.08);opacity:1}100%{transform:none}}
+@keyframes pulse{50%{opacity:.45}}
 #confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 </style>
 </head>
@@ -86,7 +97,7 @@ body.full .s-tools:hover{opacity:1}
     <div class="overlay" id="sWinner" hidden>
       <div class="o-card"><div class="o-kicker" id="oKicker"></div><div class="o-name" id="oName"></div><div class="o-ans">答案：<b id="oAns"></b></div></div>
     </div>
-    <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol></div></div>
+    <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol><div class="drum" id="bDrum" hidden>冠軍是……</div><div class="thanks" id="bThanks" hidden>謝謝大家一起玩！<span>— 哲鳴 &amp; 心萱</span></div></div></div>
     <canvas id="confetti"></canvas>
   </div>
 </main>

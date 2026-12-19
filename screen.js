@@ -78,23 +78,46 @@
       $('oAns').textContent = p.answer || '';
     } else w.hidden = true;
     const bd = $('sBoard'); bd.hidden = !p.board;
-    if (p.board) {
-      $('bTitle').textContent = p.final ? '總排名' : '目前排行榜';
-      const list = $('bList'); list.innerHTML = '';
-      const rows = p.leaders || [];
-      if (!rows.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = '還沒有人得分'; list.appendChild(li); }
-      let rank = 0, prev = null;
-      rows.forEach((r, i) => {
-        if (r.score !== prev) { rank = i + 1; prev = r.score; }
-        const li = document.createElement('li'); if (rank <= 3) li.className = 'r' + rank;
-        const a = document.createElement('span'); a.className = 'rk'; a.textContent = rank;
-        const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
-        const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = r.score + ' 分';
-        li.append(a, nm, pt); list.appendChild(li);
-      });
-    }
+    if (p.board) renderBoard(p); else { boardSig = null; clearReveal(); }
     tick();
   }
+  /* 排行榜：總排名由後往前揭曉 */
+  let boardSig = null, timers = [];
+  const clearReveal = () => { timers.forEach(clearTimeout); timers = []; $('bDrum').hidden = true; };
+  function renderBoard(p) {
+    const rows = p.leaders || [];
+    const sig = (p.final ? 'F' : 'B') + JSON.stringify(rows);
+    if (sig === boardSig) return;                         // 內容沒變就不重畫，動畫才不會重來
+    const animate = p.final && !(boardSig && boardSig[0] === 'F');
+    boardSig = sig; clearReveal();
+    $('bTitle').textContent = p.final ? '總排名' : '目前排行榜';
+    $('bThanks').hidden = !p.final;
+    $('sBoard').querySelector('.board').classList.toggle('final', !!p.final);
+    const list = $('bList'); list.innerHTML = '';
+    if (!rows.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = '還沒有人得分'; list.appendChild(li); }
+    let rank = 0, prev = null; const lis = [];
+    rows.forEach((r, i) => {
+      if (r.score !== prev) { rank = i + 1; prev = r.score; }
+      const li = document.createElement('li'); if (rank <= 3) li.className = 'r' + rank; li.dataset.rank = rank;
+      const a = document.createElement('span'); a.className = 'rk'; a.textContent = rank;
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
+      const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = r.score + ' 分';
+      li.append(a, nm, pt); list.appendChild(li); lis.push(li);
+    });
+    if (!animate || !lis.length) return;
+    // 由後往前：第 4 名以後先一起出現 → 第 3 名 → 第 2 名 → 「冠軍是……」 → 冠軍＋彩帶
+    lis.forEach(li => li.classList.add('hide')); $('bThanks').classList.add('hide');
+    const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+    const show = test => lis.filter(li => test(+li.dataset.rank)).forEach(li => li.classList.remove('hide'));
+    const ranks = [...new Set(lis.map(li => +li.dataset.rank))];
+    let t = 800;
+    if (ranks.some(r => r > 3)) { at(t, () => show(r => r > 3)); t += 1600; }
+    [3, 2].forEach(r => { if (ranks.includes(r)) { at(t, () => { show(x => x === r); tone([659], 0); }); t += 2000; } });
+    at(t, () => { $('bDrum').hidden = false; }); t += 2200;
+    at(t, () => { $('bDrum').hidden = true; show(r => r === 1); celebrate(true); });
+    at(t + 1800, () => $('bThanks').classList.remove('hide'));
+  }
+
   let lastTick = -1;
   function tick() {
     if (!pub) return;
@@ -127,18 +150,18 @@
   }
   /* 彩帶 */
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function celebrate() {
-    tone([523, 659, 784, 1047], .11);
+  function celebrate(big) {
+    tone(big ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047], big ? .14 : .11);
     if (reduce) return;
     const c = $('confetti'), r = c.getBoundingClientRect(); if (!r.width) return;
     c.width = r.width; c.height = r.height;
     const x = c.getContext('2d'), cols = ['#A98236', '#5C6838', '#A4523E', '#D9C08A', '#869061', '#fff'];
-    const ps = Array.from({ length: 160 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, w: 5 + Math.random() * 7, h: 7 + Math.random() * 9, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));
+    const ps = Array.from({ length: big ? 320 : 160 }, () => ({ x: Math.random() * c.width, y: -20 - Math.random() * c.height * .5, vx: (Math.random() - .5) * 2, vy: 2 + Math.random() * 3, w: 5 + Math.random() * 7, h: 7 + Math.random() * 9, a: Math.random() * 6, va: (Math.random() - .5) * .3, c: cols[Math.floor(Math.random() * cols.length)] }));
     const t0 = performance.now();
     (function frame(t) {
       x.clearRect(0, 0, c.width, c.height);
       ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); });
-      if (t - t0 < 3500) requestAnimationFrame(frame); else x.clearRect(0, 0, c.width, c.height);
+      if (t - t0 < (big ? 6000 : 3500)) requestAnimationFrame(frame); else x.clearRect(0, 0, c.width, c.height);
     })(t0);
   }
 
