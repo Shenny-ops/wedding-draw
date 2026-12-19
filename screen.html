@@ -50,8 +50,9 @@ body.full .s-tools:hover{opacity:1}
 .o-card{background:var(--paper);border-radius:2cqw;padding:3cqw 5cqw;text-align:center;border:.3cqw solid var(--gold);box-shadow:0 2cqw 5cqw rgba(0,0,0,.25);animation:pop .35s ease-out;max-width:80%}
 .o-kicker{font-size:2cqw;color:var(--gold);font-weight:700}
 .o-name{font-family:var(--serif);font-size:4.6cqw;font-weight:700;margin:.8cqw 0 .6cqw;line-height:1.2}
-.o-ans{font-size:2.4cqw;color:var(--muted)}
-.o-ans b{color:var(--olive)}
+.o-ans{font-size:2.6cqw;color:var(--muted)}
+.o-ans b{color:var(--olive);font-weight:700}
+.o-name{color:var(--olive)}
 .board{min-width:46cqw;text-align:left;padding:2.2cqw 4cqw}
 .board h2{font-family:var(--serif);text-align:center;font-size:3.2cqw;margin:0 0 1.2cqw}
 .board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.4cqw}
@@ -97,7 +98,7 @@ body.full .s-tools:hover{opacity:1}
       </aside>
     </div>
     <div class="overlay" id="sWinner" hidden>
-      <div class="o-card"><div class="o-kicker" id="oKicker"></div><div class="o-name" id="oName"></div><div class="o-ans">答案：<b id="oAns"></b></div></div>
+      <div class="o-card"><div class="o-kicker" id="oKicker"></div><div class="o-name" id="oName"></div><div class="o-ans" id="oWho"></div></div>
     </div>
     <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol><div class="drum" id="bDrum" hidden>冠軍是……</div><div class="thanks" id="bThanks" hidden>謝謝大家一起玩！<span>— 哲鳴 &amp; 心萱</span></div></div></div>
     <canvas id="confetti"></canvas>

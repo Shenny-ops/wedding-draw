@@ -78,8 +78,10 @@
       w.hidden = false;
       const manual = guesses.some(g => g.manual);
       $('oKicker').textContent = st === 'won' ? (manual ? '新人判定答對' : '搶答成功') : (p.time_up ? '時間到' : '公布答案');
-      $('oName').textContent = st === 'won' ? `${p.winner} 答對了！` : '沒有人猜到！';
-      $('oAns').textContent = p.answer || '';
+      $('oName').textContent = p.answer || '';
+      const who = $('oWho'); who.textContent = '';
+      if (st === 'won') { const b = document.createElement('b'); b.textContent = p.winner; who.append(b, ' 答對了！'); }
+      else who.textContent = '沒有人猜到！';
     } else w.hidden = true;
     const bd = $('sBoard'); bd.hidden = !p.board;
     if (p.board) renderBoard(p); else { boardSig = null; clearReveal(); }
