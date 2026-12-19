@@ -134,23 +134,27 @@
   /* 音效 */
   let actx = null;
   // 自訂音效：答對＝correct.mp3，冠軍揭曉＝champion.mp3（冠軍那首原檔比較小聲，所以答對的音量調低一點來平衡）
-  const SFX = { correct: new Audio('sounds/correct.mp3'), champion: new Audio('sounds/champion.mp3') };
-  SFX.correct.volume = 0.6; SFX.champion.volume = 1;
-  Object.values(SFX).forEach(a => { a.preload = 'auto'; });
+  // 用 Web Audio 播放：按「開啟音效」後就能在任何時間播，不會被瀏覽器擋下
+  const SFX_SRC = { correct: 'sounds/correct.mp3', champion: 'sounds/champion.mp3' }, SFX_VOL = { correct: 0.6, champion: 1 };
+  const buffers = {}; let curSfx = null;
+  async function loadSfx() {
+    for (const [k, u] of Object.entries(SFX_SRC)) {
+      if (buffers[k] || !actx) continue;
+      try { const ab = await (await fetch(u)).arrayBuffer(); buffers[k] = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)); } catch (e) {}
+    }
+  }
+  function stopSfx() { if (curSfx) { try { curSfx.stop(); } catch (e) {} curSfx = null; } }
   function playSfx(name) {
-    if (!actx) return;
-    Object.values(SFX).forEach(a => { if (a !== SFX[name]) a.pause(); });
-    const a = SFX[name]; try { a.currentTime = 0; } catch (e) {}
-    a.play().catch(() => {});
+    if (!actx || !buffers[name]) return;
+    if (actx.state === 'suspended') actx.resume();
+    stopSfx();
+    const src = actx.createBufferSource(), g = actx.createGain();
+    g.gain.value = SFX_VOL[name]; src.buffer = buffers[name]; src.connect(g).connect(actx.destination); src.start(); curSfx = src;
   }
   $('btnSound').onclick = () => {
     try {
-      if (actx) { actx.close(); actx = null; Object.values(SFX).forEach(a => a.pause()); }
-      else {
-        actx = new (window.AudioContext || window.webkitAudioContext)(); tone([523, 659, 784], .09);
-        // 在按鈕點擊時先「解鎖」音效檔，之後瀏覽器才允許自動播放
-        Object.values(SFX).forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
-      }
+      if (actx) { stopSfx(); actx.close(); actx = null; }
+      else { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); tone([523, 659, 784], .09); loadSfx(); }
     }
     catch (e) { actx = null; }
     $('btnSound').textContent = actx ? '音效：開' : '開啟音效';
