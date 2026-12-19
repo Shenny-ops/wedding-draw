@@ -89,6 +89,7 @@
     const s = st, open = s.status === 'open';
     $('pNo').textContent = s.total ? `第 ${s.index} / ${s.total} 題` : '';
     $('pQ').textContent = s.question || '新人準備中…';
+    $('pHint').hidden = !s.hint; $('pHint').textContent = s.hint ? '提示：' + s.hint : '';
     $('pScore').textContent = (s.my_score || 0) + ' 分';
     const ps = $('pState'); ps.className = 'p-state' + (s.status === 'won' ? ' won' : '');
     if (s.board && s.final) { if (!finalAt) finalAt = Date.now(); } else finalAt = 0;

@@ -20,7 +20,9 @@ body.full .s-tools{opacity:0}
 body.full .s-tools:hover{opacity:1}
 .s-head{display:flex;align-items:center;gap:1.4cqw;padding:1.3cqw 2cqw;background:var(--paper);border-bottom:.15cqw solid var(--line)}
 .s-qno{font-family:var(--serif);font-size:2.4cqw;color:#fff;background:var(--olive);border-radius:.8cqw;padding:.3cqw 1.1cqw;flex:none}
-.s-q{font-family:var(--serif);font-size:3cqw;font-weight:700;flex:1;line-height:1.25}
+.s-qwrap{flex:1;display:flex;flex-direction:column;gap:.5cqw}
+.s-q{font-family:var(--serif);font-size:3cqw;font-weight:700;line-height:1.25}
+.s-hint{align-self:flex-start;font-size:1.9cqw;font-weight:700;color:#7A5B1E;background:var(--gold-soft);border:.15cqw solid var(--gold);border-radius:99cqw;padding:.25cqw 1.2cqw;animation:pop .4s ease-out}
 .s-timer{font-size:3.4cqw;font-weight:700;font-variant-numeric:tabular-nums;color:var(--olive);flex:none;min-width:8cqw;text-align:right}
 .s-timer.urgent{color:var(--red)}
 .s-timer.off{color:var(--muted);font-size:1.7cqw;font-weight:500}
@@ -82,7 +84,7 @@ body.full .s-tools:hover{opacity:1}
   <div class="screen-frame" id="frame">
     <header class="s-head">
       <span class="s-qno" id="sNo">Q1</span>
-      <span class="s-q" id="sQ">載入中…</span>
+      <span class="s-qwrap"><span class="s-q" id="sQ">載入中…</span><span class="s-hint" id="sHint" hidden></span></span>
       <span class="s-timer off" id="sTimer"></span>
     </header>
     <div class="s-bar" id="sBar"><i></i></div>

@@ -27,6 +27,7 @@ body{min-height:100svh}
 .p-q .row b{color:var(--olive);font-variant-numeric:tabular-nums}
 .p-q .row b.urgent{color:var(--red)}
 .p-q .tx{font-family:var(--serif);font-size:1.25rem;font-weight:700;margin-top:.25rem;line-height:1.45}
+.p-hint{margin-top:.5rem;font-size:.95rem;font-weight:700;color:#7A5B1E;background:var(--gold-soft);border-radius:10px;padding:.45rem .7rem}
 .p-state{margin:.8rem 0 .6rem;font-size:.95rem;text-align:center;color:var(--muted);min-height:1.4em}
 .p-state.won{color:#7A5B1E;font-weight:600}
 .p-as{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--muted);margin-bottom:.5rem;flex-wrap:wrap}
@@ -62,7 +63,7 @@ body{min-height:100svh}
 
   <section id="pGame" hidden>
     <div class="p-brand"><h1>婚禮你畫我猜</h1><span id="pScore"></span></div>
-    <div class="p-q"><div class="row"><span id="pNo"></span><b id="pTime"></b></div><div class="tx" id="pQ">載入中…</div></div>
+    <div class="p-q"><div class="row"><span id="pNo"></span><b id="pTime"></b></div><div class="tx" id="pQ">載入中…</div><div class="p-hint" id="pHint" hidden></div></div>
     <div class="p-state" id="pState"></div>
     <div class="p-as" id="pAs">以 <b id="pName"></b> 作答 <button type="button" class="linkbtn" id="pRename">改名字</button></div>
     <form class="p-as" id="pRenameForm" hidden autocomplete="off">

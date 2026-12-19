@@ -4,6 +4,7 @@
   const board = { canvas: $('sCanvas'), strokes: [] };
   let pub = null, guesses = [], lastKey = null, lastStatus = null;
   const seen = new Set();
+  let hintPlayed = false;
 
   const JOIN_URL = new URL('./', location.href).href;
   try { new QRCode($('sQR'), { text: JOIN_URL, width: 320, height: 320, colorDark: '#2B2721', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M }); }
@@ -59,6 +60,9 @@
     const p = pub, st = p.status;
     $('sNo').textContent = 'Q' + (p.index || '-');
     $('sQ').textContent = p.question || '題目準備中';
+    const sh = $('sHint'), ht = p.hint ? '提示：' + p.hint : '';
+    if (sh.textContent !== ht) { sh.textContent = ht; if (ht && !hintPlayed) { hintPlayed = true; tone([784, 988], .12); } }
+    sh.hidden = !ht; if (!ht) hintPlayed = false;
     $('sCount').textContent = guesses.length >= 14 ? '14+' : guesses.length;
     const feed = $('sFeed'); feed.innerHTML = '';
     if (!guesses.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = st === 'idle' ? '新人開始畫之後，大家就可以搶答' : '快來搶答！'; feed.appendChild(li); }

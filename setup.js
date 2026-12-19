@@ -40,12 +40,15 @@
         <label>正確答案（可以填好幾個，用「、」或逗號分開）</label><input class="field" data-f="answers" maxlength="300">
         <div class="hint">比對時會忽略空格、標點、全形半形；答案裡包含任一個就算對。每個答案最多 30 字。</div>
         <label>公布時顯示的答案（可不填，預設用第一個）</label><input class="field" data-f="show_answer" maxlength="40">
+        <label>提示（可不填，不填就自動顯示答案的字數，例如「□□□□（4 個字）」）</label><input class="field" data-f="hint" maxlength="40" placeholder="例如：在新北市">
+        <div class="hint">倒數剩 30 秒時會自動出現在投影幕和手機上，新人也可以在平板上提早按「顯示提示」。</div>
         <div class="saved"></div>`;
       d.querySelector('b').textContent = `第 ${i + 1} 題` + (q.id === curId ? '（目前這題）' : '');
       d.querySelector('[data-a=goto]').hidden = q.id === curId;
       d.querySelector('[data-f=question]').value = q.question;
       d.querySelector('[data-f=answers]').value = q.answers.join('、');
       d.querySelector('[data-f=show_answer]').value = q.show_answer;
+      d.querySelector('[data-f=hint]').value = q.hint || '';
       const saved = d.querySelector('.saved');
       let t = 0;
       d.querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('input', () => {
@@ -55,6 +58,7 @@
             question: d.querySelector('[data-f=question]').value.trim(),
             answers: parseAns(d.querySelector('[data-f=answers]').value).map(a => a.slice(0, 30)),
             show_answer: d.querySelector('[data-f=show_answer]').value.trim(),
+            hint: d.querySelector('[data-f=hint]').value.trim(),
           };
           const { error } = await sb.from('game_questions').update(patch).eq('id', q.id);
           if (error) { saved.textContent = ''; showErr(err(error)); return; }
@@ -87,7 +91,7 @@
 
   $('btnAdd').onclick = async () => {
     const pos = qs.reduce((m, q) => Math.max(m, q.position), 0) + 1;
-    const { error } = await sb.from('game_questions').insert({ position: pos, question: '', answers: [], show_answer: '' });
+    const { error } = await sb.from('game_questions').insert({ position: pos, question: '', answers: [], show_answer: '', hint: '' });
     if (error) { showErr(err(error)); return; }
     await load();
     const all = document.querySelectorAll('.qitem'); if (all.length) all[all.length - 1].querySelector('[data-f=question]').focus();

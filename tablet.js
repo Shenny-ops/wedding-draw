@@ -27,7 +27,7 @@
     const [p, r, q, g] = await Promise.all([
       rpc('game_public_state'),
       sb.from('game_state').select('question_id, round_id, status, strokes, seconds').eq('id', 1).single(),
-      sb.from('game_questions').select('id, position, question, answers, show_answer, created_at').order('position').order('created_at').order('id'),
+      sb.from('game_questions').select('id, position, question, answers, show_answer, hint, created_at').order('position').order('created_at').order('id'),
     ]);
     if (r.error) throw r.error; if (q.error) throw q.error;
     syncClock(p.now);
@@ -64,6 +64,10 @@
     $('btnNext').classList.toggle('gold', last && (st === 'won' || st === 'revealed'));
     $('btnNext').disabled = st === 'open' || !pub.total;
     $('btnBoard').textContent = pub.board ? '關閉排行榜' : '顯示排行榜';
+    $('tHintTxt').textContent = q ? '提示：' + (q.hint || '（沒填，會自動顯示答案字數）') : '';
+    $('tHint').hidden = !pub.hint; $('tHint').textContent = pub.hint ? '投影幕顯示中：' + pub.hint : '';
+    $('btnHint').disabled = st !== 'open' || !!pub.hint;
+    $('btnHint').textContent = pub.hint ? '提示已顯示' : '顯示提示';
     const tg = $('tGuesses'); tg.innerHTML = '';
     if (!guesses.length) { const li = document.createElement('li'); li.className = 'empty'; li.textContent = st === 'idle' ? '按「開始搶答」後，答案會出現在這裡' : '還沒有人作答'; tg.appendChild(li); }
     const canMark = !pub.winner && (st === 'open' || st === 'revealed');
@@ -97,6 +101,7 @@
     if (!last) { board.strokes = []; redraw(board); send({ t: 'clear' }); }
   };
   $('btnBoard').onclick = () => act('game_admin_board', { p_on: !pub.board });
+  $('btnHint').onclick = () => act('game_admin_hint');
 
   /* 畫畫 */
   let outbox = [], pending = [], cur = null, saveT = 0;

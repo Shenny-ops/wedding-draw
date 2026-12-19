@@ -16,7 +16,7 @@
 在本機 PostgreSQL 16 模擬 Supabase（auth.uid()、anon / authenticated 角色、預設權限、realtime.messages），
 用 4 種身分（管理員、陌生登入者、賓客 A、賓客 B）測試，SQL 連續執行 3 次確認可以重複執行。
 
-結果：**67 / 67 PASS**（`tests/security_test.py`）
+結果：**75 / 75 PASS**（`tests/security_test.py`）
 
 ## 刻意保留
 - 賓客的名字和答案會顯示在投影幕上，這是遊戲本身需要的。

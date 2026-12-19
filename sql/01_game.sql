@@ -63,6 +63,15 @@ create table if not exists public.game_state (
 );
 insert into public.game_state (id) values (1) on conflict (id) do nothing;
 
+-- 提示功能（之後加的欄位，用 add column if not exists 才能重複執行）
+alter table public.game_questions add column if not exists hint text not null default '';
+alter table public.game_state add column if not exists hint_shown boolean not null default false;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'game_questions_hint_len') then
+    alter table public.game_questions add constraint game_questions_hint_len check (char_length(hint) <= 40);
+  end if;
+end $$;
+
 -- 每個答案的長度限制
 create or replace function public.game_answers_ok(a text[]) returns boolean
 language sql immutable set search_path = '' as $$
@@ -123,7 +132,7 @@ language plpgsql stable security definer set search_path = '' as $$
 declare
   s public.game_state; q public.game_questions;
   qid uuid := public.game_current_question();
-  idx int := 0; total int; st text; tu boolean; win text; leaders jsonb; my int;
+  idx int := 0; total int; st text; tu boolean; win text; leaders jsonb; my int; hint text; showhint boolean := false;
 begin
   select * into s from public.game_state where id = 1;
   select count(*) into total from public.game_questions;
@@ -135,6 +144,16 @@ begin
   st := s.status; tu := s.time_up;
   if st = 'open' and s.ends_at is not null and now() >= s.ends_at then st := 'revealed'; tu := true; end if;
   select g.name into win from public.game_guesses g where g.id = s.winner_guess_id;
+  -- 提示：新人按「顯示提示」，或倒數剩 30 秒（短於 60 秒的題目改成剩一半時間）自動出現
+  if st = 'open' and q.id is not null then
+    showhint := s.hint_shown or (s.ends_at is not null and s.seconds > 0
+      and s.ends_at - now() <= make_interval(secs => least(30, s.seconds / 2.0)));
+    if showhint then
+      hint := coalesce(nullif(q.hint, ''),
+        repeat('□', char_length(coalesce(nullif(q.show_answer, ''), q.answers[1], ''))) || '（' ||
+        char_length(coalesce(nullif(q.show_answer, ''), q.answers[1], '')) || ' 個字）');
+    end if;
+  end if;
   if s.board then
     select coalesce(jsonb_agg(jsonb_build_object('name', t.name, 'score', t.score) order by t.score desc, t.created_at), '[]'::jsonb)
       into leaders
@@ -147,7 +166,7 @@ begin
     'question', coalesce(q.question, ''), 'ends_at', s.ends_at, 'now', now(), 'seconds', s.seconds,
     'time_up', tu, 'winner', win,
     'answer', case when st in ('won','revealed') then coalesce(nullif(q.show_answer, ''), q.answers[1]) end,
-    'board', s.board, 'final', s.final, 'leaders', leaders,
+    'board', s.board, 'final', s.final, 'leaders', leaders, 'hint', hint, 'hint_shown', s.hint_shown,
     'my_score', my, 'player_ok', (p_player is null or my is not null));
 end $$;
 
@@ -232,7 +251,7 @@ begin
   update public.game_state set
     question_id = qid, status = 'open', round_id = gen_random_uuid(),
     ends_at = case when seconds > 0 then now() + make_interval(secs => seconds) end,
-    time_up = false, winner_guess_id = null, board = false, final = false, updated_at = now()
+    time_up = false, winner_guess_id = null, board = false, final = false, hint_shown = false, updated_at = now()
   where id = 1;
 end $$;
 
@@ -260,7 +279,7 @@ begin
     update public.game_state set board = true, final = true, updated_at = now() where id = 1;
   else
     update public.game_state set question_id = nxt, status = 'idle', ends_at = null, time_up = false,
-      winner_guess_id = null, board = false, final = false, strokes = '[]'::jsonb,
+      winner_guess_id = null, board = false, final = false, hint_shown = false, strokes = '[]'::jsonb,
       round_id = gen_random_uuid(), updated_at = now()
     where id = 1;
   end if;
@@ -279,6 +298,13 @@ begin
   update public.game_guesses set is_correct = true, manual = true where id = g.id;
   update public.game_state set status = 'won', winner_guess_id = g.id, updated_at = now() where id = 1;
   update public.game_players set score = score + 1 where id = g.player_id;
+end $$;
+
+create or replace function public.game_admin_hint() returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public.game_require_admin();
+  update public.game_state set hint_shown = true, updated_at = now() where id = 1 and status = 'open';
 end $$;
 
 create or replace function public.game_admin_board(p_on boolean) returns void
@@ -311,7 +337,7 @@ begin
   perform public.game_require_admin();
   if not exists (select 1 from public.game_questions where id = p_question) then return; end if;
   update public.game_state set question_id = p_question, status = 'idle', ends_at = null, time_up = false,
-    winner_guess_id = null, board = false, final = false, strokes = '[]'::jsonb,
+    winner_guess_id = null, board = false, final = false, hint_shown = false, strokes = '[]'::jsonb,
     round_id = gen_random_uuid(), updated_at = now() where id = 1;
 end $$;
 
@@ -321,7 +347,7 @@ language plpgsql volatile security definer set search_path = '' as $$
 begin
   perform public.game_require_admin();
   update public.game_state set question_id = null, status = 'idle', ends_at = null, time_up = false,
-    winner_guess_id = null, board = false, final = false, strokes = '[]'::jsonb,
+    winner_guess_id = null, board = false, final = false, hint_shown = false, strokes = '[]'::jsonb,
     round_id = gen_random_uuid(), updated_at = now() where id = 1;
   delete from public.game_guesses where true;
   delete from public.game_players where true;
@@ -343,8 +369,8 @@ revoke all on public.game_admins, public.game_questions, public.game_players, pu
 -- 管理員可以讀遊戲資料、編輯題目；賓客（anon）完全不能直接讀寫資料表
 grant select on public.game_questions, public.game_guesses, public.game_state to authenticated;
 grant select (id, name, score, created_at) on public.game_players to authenticated;
-grant insert (position, question, answers, show_answer) on public.game_questions to authenticated;
-grant update (position, question, answers, show_answer) on public.game_questions to authenticated;
+grant insert (position, question, answers, show_answer, hint) on public.game_questions to authenticated;
+grant update (position, question, answers, show_answer, hint) on public.game_questions to authenticated;
 grant delete on public.game_questions to authenticated;
 
 drop policy if exists game_questions_admin on public.game_questions;
@@ -364,7 +390,7 @@ revoke execute on function
   public.game_join(text), public.game_rename(uuid, uuid, text), public.game_submit(uuid, uuid, text),
   public.game_require_admin(), public.game_admin_start(), public.game_admin_reveal(boolean), public.game_admin_next(),
   public.game_admin_mark(bigint), public.game_admin_board(boolean), public.game_admin_save_strokes(jsonb),
-  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset()
+  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset(), public.game_admin_hint()
   from public, anon, authenticated;
 
 grant execute on function public.game_public_state(uuid), public.game_join(text),
@@ -372,7 +398,7 @@ grant execute on function public.game_public_state(uuid), public.game_join(text)
 grant execute on function public.game_is_admin(), public.game_answers_ok(text[]),
   public.game_admin_start(), public.game_admin_reveal(boolean), public.game_admin_next(),
   public.game_admin_mark(bigint), public.game_admin_board(boolean), public.game_admin_save_strokes(jsonb),
-  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset() to authenticated;
+  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset(), public.game_admin_hint() to authenticated;
 
 -- ---------- 即時畫筆頻道：只有管理員能收、能送 ----------
 do $$ begin

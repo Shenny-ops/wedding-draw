@@ -20,6 +20,7 @@ main{padding:0 .7rem 2rem;max-width:1180px;margin:0 auto}
 details.ans{font-size:.85rem;color:var(--muted);margin-bottom:.6rem}
 details.ans summary{cursor:pointer;padding:.2rem 0}
 details.ans div{margin-top:.3rem;color:var(--ink)}
+.hintbar{font-size:.9rem;font-weight:700;color:#7A5B1E;background:var(--gold-soft);border-radius:10px;padding:.45rem .7rem}
 #tCanvas{touch-action:none;cursor:crosshair}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.7rem 0 0}
 .swatch{width:2.4rem;height:2.4rem;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
@@ -58,7 +59,7 @@ details.ans div{margin-top:.3rem;color:var(--ink)}
           <span class="pill" id="tStatus">載入中</span>
         </div>
         <div class="qtext" id="tQ"></div>
-        <details class="ans"><summary>偷看答案（只有平板看得到）</summary><div id="tAns"></div></details>
+        <details class="ans"><summary>偷看答案（只有平板看得到）</summary><div id="tAns"></div><div id="tHintTxt"></div></details>
         <div class="canvas-wrap"><canvas id="tCanvas"></canvas></div>
         <div class="tools">
           <span id="swatches" style="display:contents"></span>
@@ -79,6 +80,8 @@ details.ans div{margin-top:.3rem;color:var(--ink)}
           <button class="btn" id="btnReveal">公布答案</button>
           <button class="btn" id="btnNext">下一題 →</button>
         </div>
+        <button class="btn" id="btnHint">顯示提示</button>
+        <div class="hintbar" id="tHint" hidden></div>
         <button class="btn" id="btnBoard">顯示排行榜</button>
         <div class="err" id="tErr"></div>
         <div class="guess-box">
