@@ -83,7 +83,7 @@
   }
   /* 排行榜：總排名由後往前揭曉 */
   let boardSig = null, timers = [];
-  const clearReveal = () => { timers.forEach(clearTimeout); timers = []; $('bDrum').hidden = true; };
+  const clearReveal = () => { timers.forEach(clearTimeout); timers = []; $('bDrum').hidden = true; stopBoardMusic(); };
   function renderBoard(p) {
     const rows = p.leaders || [];
     const sig = (p.final ? 'F' : 'B') + JSON.stringify(rows);
@@ -114,6 +114,7 @@
     if (ranks.some(r => r > 3)) { at(t, () => show(r => r > 3)); t += 1600; }
     [3, 2].forEach(r => { if (ranks.includes(r)) { at(t, () => { show(x => x === r); tone([659], 0); }); t += 2000; } });
     at(t, () => { $('bDrum').hidden = false; }); t += 2200;
+    startBoardMusic(t + 8000, t);
     at(t, () => { $('bDrum').hidden = true; show(r => r === 1); celebrate(true); });
     at(t + 1800, () => $('bThanks').classList.remove('hide'));
   }
@@ -135,7 +136,7 @@
   let actx = null;
   // 自訂音效：答對＝correct.mp3，冠軍揭曉＝champion.mp3；背景音樂＝bgm.mp3（循環播放）
   // 用 Web Audio 播放：按「開啟音效」後就能在任何時間播，不會被瀏覽器擋下
-  const SFX_SRC = { correct: 'sounds/correct.mp3', champion: 'sounds/champion.mp3', bgm: 'sounds/bgm.mp3' };
+  const SFX_SRC = { correct: 'sounds/correct.mp3', champion: 'sounds/champion.mp3', bgm: 'sounds/bgm.mp3', board: 'sounds/board.mp3' };
   const SFX_VOL = { correct: 0.6, champion: 1 };
   const BGM_VOL = 0.12, BGM_DUCK = 0.04;          // 背景音樂平常的音量／音效播放時壓低的音量
   const BGM_LOOP_END = 107.7;                     // 音樂最後約 0.8 秒是靜音，循環時跳過
@@ -155,10 +156,10 @@
     const src = actx.createBufferSource(), g = actx.createGain();
     g.gain.value = SFX_VOL[name]; src.buffer = buffers[name]; src.connect(g).connect(actx.destination); src.start(); curSfx = src;
     // 音效播放時把背景音樂壓低，播完再慢慢回來
-    if (bgmGain) {
+    if (bgmGain && !bgmHold) {
       const now = actx.currentTime; clearTimeout(duckT);
       bgmGain.gain.cancelScheduledValues(now); bgmGain.gain.setTargetAtTime(BGM_DUCK, now, 0.12);
-      duckT = setTimeout(() => { if (bgmGain && actx) bgmGain.gain.setTargetAtTime(BGM_VOL, actx.currentTime, 0.5); }, buffers[name].duration * 1000);
+      duckT = setTimeout(() => { if (bgmGain && actx && !bgmHold) bgmGain.gain.setTargetAtTime(BGM_VOL, actx.currentTime, 0.5); }, buffers[name].duration * 1000);
     }
   }
   function startBgm() {
@@ -168,6 +169,30 @@
     bgmSrc.loopEnd = Math.min(BGM_LOOP_END, buffers.bgm.duration);
     bgmSrc.connect(bgmGain).connect(actx.destination); bgmSrc.start();
   }
+  // 總排名音樂：揭曉開始時播放，跟冠軍掌聲一起持續到彩帶結束（期間背景音樂先淡出）
+  const BOARD_VOL = 0.5, BOARD_UNDER = 0.35, BOARD_LOOP_END = 13.0;
+  let boardSrc = null, boardT = 0, bgmHold = false;
+  function restoreBgm() { if (bgmGain && actx && !bgmHold) bgmGain.gain.setTargetAtTime(BGM_VOL, actx.currentTime, 0.6); }
+  function startBoardMusic(endMs, champMs) {
+    if (!actx || !buffers.board) return;
+    stopBoardMusic();
+    bgmHold = true;
+    const now = actx.currentTime, champ = now + champMs / 1000, end = now + endMs / 1000;
+    if (bgmGain) { bgmGain.gain.cancelScheduledValues(now); bgmGain.gain.setTargetAtTime(0, now, 0.3); }
+    const g = actx.createGain();
+    g.gain.setValueAtTime(BOARD_VOL, now);
+    g.gain.setValueAtTime(BOARD_VOL, champ); g.gain.linearRampToValueAtTime(BOARD_UNDER, champ + 0.4);   // 冠軍掌聲出來時稍微讓一下
+    g.gain.setValueAtTime(BOARD_UNDER, Math.max(champ + 0.5, end - 1.5)); g.gain.linearRampToValueAtTime(0, end);   // 彩帶結束時淡出
+    const src = actx.createBufferSource(); src.buffer = buffers.board; src.loop = true;
+    src.loopEnd = Math.min(BOARD_LOOP_END, buffers.board.duration);
+    src.connect(g).connect(actx.destination); src.start(now); src.stop(end + 0.1); boardSrc = src;
+    boardT = setTimeout(() => { boardSrc = null; bgmHold = false; restoreBgm(); }, endMs + 200);
+  }
+  function stopBoardMusic() {
+    clearTimeout(boardT);
+    if (boardSrc) { try { boardSrc.stop(); } catch (e) {} boardSrc = null; }
+    if (bgmHold) { bgmHold = false; restoreBgm(); }
+  }
   function stopBgm() { if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; bgmGain = null; } }
   function soundLabels() {
     $('btnSound').textContent = actx ? '音效：開' : '開啟音效'; $('btnSound').classList.toggle('on', !!actx);
@@ -175,7 +200,7 @@
   }
   $('btnSound').onclick = () => {
     try {
-      if (actx) { stopSfx(); stopBgm(); actx.close(); actx = null; }
+      if (actx) { stopSfx(); stopBgm(); stopBoardMusic(); actx.close(); actx = null; }
       else { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); tone([523, 659, 784], .09); loadSfx(); }
     } catch (e) { actx = null; }
     soundLabels();
