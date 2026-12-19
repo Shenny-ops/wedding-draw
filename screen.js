@@ -133,14 +133,18 @@
 
   /* 音效 */
   let actx = null;
-  // 自訂音效：答對＝correct.mp3，冠軍揭曉＝champion.mp3（冠軍那首原檔比較小聲，所以答對的音量調低一點來平衡）
+  // 自訂音效：答對＝correct.mp3，冠軍揭曉＝champion.mp3；背景音樂＝bgm.mp3（循環播放）
   // 用 Web Audio 播放：按「開啟音效」後就能在任何時間播，不會被瀏覽器擋下
-  const SFX_SRC = { correct: 'sounds/correct.mp3', champion: 'sounds/champion.mp3' }, SFX_VOL = { correct: 0.6, champion: 1 };
-  const buffers = {}; let curSfx = null;
+  const SFX_SRC = { correct: 'sounds/correct.mp3', champion: 'sounds/champion.mp3', bgm: 'sounds/bgm.mp3' };
+  const SFX_VOL = { correct: 0.6, champion: 1 };
+  const BGM_VOL = 0.12, BGM_DUCK = 0.04;          // 背景音樂平常的音量／音效播放時壓低的音量
+  const BGM_LOOP_END = 107.7;                     // 音樂最後約 0.8 秒是靜音，循環時跳過
+  const buffers = {}; let curSfx = null, bgmSrc = null, bgmGain = null, bgmOn = true, duckT = 0;
   async function loadSfx() {
     for (const [k, u] of Object.entries(SFX_SRC)) {
       if (buffers[k] || !actx) continue;
       try { const ab = await (await fetch(u)).arrayBuffer(); buffers[k] = await new Promise((res, rej) => actx.decodeAudioData(ab, res, rej)); } catch (e) {}
+      if (k === 'bgm') startBgm();
     }
   }
   function stopSfx() { if (curSfx) { try { curSfx.stop(); } catch (e) {} curSfx = null; } }
@@ -150,15 +154,36 @@
     stopSfx();
     const src = actx.createBufferSource(), g = actx.createGain();
     g.gain.value = SFX_VOL[name]; src.buffer = buffers[name]; src.connect(g).connect(actx.destination); src.start(); curSfx = src;
+    // 音效播放時把背景音樂壓低，播完再慢慢回來
+    if (bgmGain) {
+      const now = actx.currentTime; clearTimeout(duckT);
+      bgmGain.gain.cancelScheduledValues(now); bgmGain.gain.setTargetAtTime(BGM_DUCK, now, 0.12);
+      duckT = setTimeout(() => { if (bgmGain && actx) bgmGain.gain.setTargetAtTime(BGM_VOL, actx.currentTime, 0.5); }, buffers[name].duration * 1000);
+    }
+  }
+  function startBgm() {
+    if (!actx || !bgmOn || !buffers.bgm || bgmSrc) return;
+    bgmGain = actx.createGain(); bgmGain.gain.setValueAtTime(0, actx.currentTime); bgmGain.gain.setTargetAtTime(BGM_VOL, actx.currentTime, 0.8);
+    bgmSrc = actx.createBufferSource(); bgmSrc.buffer = buffers.bgm; bgmSrc.loop = true;
+    bgmSrc.loopEnd = Math.min(BGM_LOOP_END, buffers.bgm.duration);
+    bgmSrc.connect(bgmGain).connect(actx.destination); bgmSrc.start();
+  }
+  function stopBgm() { if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; bgmGain = null; } }
+  function soundLabels() {
+    $('btnSound').textContent = actx ? '音效：開' : '開啟音效'; $('btnSound').classList.toggle('on', !!actx);
+    $('btnBgm').textContent = bgmOn ? '背景音樂：開' : '背景音樂：關'; $('btnBgm').classList.toggle('on', !!(actx && bgmOn));
   }
   $('btnSound').onclick = () => {
     try {
-      if (actx) { stopSfx(); actx.close(); actx = null; }
+      if (actx) { stopSfx(); stopBgm(); actx.close(); actx = null; }
       else { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); tone([523, 659, 784], .09); loadSfx(); }
-    }
-    catch (e) { actx = null; }
-    $('btnSound').textContent = actx ? '音效：開' : '開啟音效';
-    $('btnSound').classList.toggle('on', !!actx);
+    } catch (e) { actx = null; }
+    soundLabels();
+  };
+  $('btnBgm').onclick = () => {
+    bgmOn = !bgmOn;
+    if (bgmOn) { if (!actx) { $('btnSound').click(); return; } startBgm(); } else stopBgm();
+    soundLabels();
   };
   function tone(freqs, gap) {
     if (!actx) return;
