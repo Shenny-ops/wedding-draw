@@ -93,7 +93,7 @@
     $('bTitle').textContent = p.final ? '總排名' : '目前排行榜';
     $('bThanks').hidden = !p.final;
     $('sBoard').querySelector('.board').classList.toggle('final', !!p.final);
-    const list = $('bList'); list.innerHTML = '';
+    const list = $('bList'), rest = $('bRest'); list.innerHTML = ''; rest.innerHTML = '';
     if (!rows.length) { const li = document.createElement('li'); li.className = 'none'; li.textContent = '還沒有人得分'; list.appendChild(li); }
     let rank = 0, prev = null; const lis = [];
     rows.forEach((r, i) => {
@@ -102,8 +102,9 @@
       const a = document.createElement('span'); a.className = 'rk'; a.textContent = rank;
       const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
       const pt = document.createElement('span'); pt.className = 'pt'; pt.textContent = r.score + ' 分';
-      li.append(a, nm, pt); list.appendChild(li); lis.push(li);
+      li.append(a, nm, pt); (rank <= 3 ? list : rest).appendChild(li); lis.push(li);
     });
+    rest.style.gridTemplateRows = `repeat(${Math.ceil(rest.children.length / 2) || 1}, auto)`;   // 4～15 名分左右兩欄
     if (!animate || !lis.length) return;
     // 由後往前：第 4 名以後先一起出現 → 第 3 名 → 第 2 名 → 「冠軍是……」 → 冠軍＋彩帶
     lis.forEach(li => li.classList.add('hide')); $('bThanks').classList.add('hide');
