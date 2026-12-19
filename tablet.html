@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>新人平板｜婚禮你畫我猜</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body.locked main{display:none}
+main{padding:0 .7rem 2rem;max-width:1180px;margin:0 auto}
+.card.t{padding:.9rem;container-type:inline-size}
+.t-grid{display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}
+@container (min-width:820px){.t-grid{grid-template-columns:minmax(0,1fr) 300px}}
+.t-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.qno{font-size:.85rem;color:var(--muted)}
+.qno b{color:var(--ink);font-size:1rem}
+.qtext{font-family:var(--serif);font-size:1.3rem;font-weight:700;margin:.5rem 0 .3rem;line-height:1.4}
+details.ans{font-size:.85rem;color:var(--muted);margin-bottom:.6rem}
+details.ans summary{cursor:pointer;padding:.2rem 0}
+details.ans div{margin-top:.3rem;color:var(--ink)}
+#tCanvas{touch-action:none;cursor:crosshair}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.7rem 0 0}
+.swatch{width:2.4rem;height:2.4rem;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.swatch.on{box-shadow:0 0 0 2.5px var(--ink)}
+.sep{width:1px;height:1.8rem;background:var(--line);margin:0 .1rem}
+.size{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;padding:0}
+.size i{display:block;flex:none;border-radius:50%;background:currentColor}
+.opt{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--muted);margin-top:.55rem}
+.opt input{width:1.1rem;height:1.1rem}
+.t-side{display:flex;flex-direction:column;gap:.6rem}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.actions #btnStart{grid-column:1/-1}
+.guess-box{border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column}
+.guess-box h3{margin:0;font-size:.9rem;padding:.6rem .75rem;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:.5rem}
+.guess-box h3 small{font-weight:400;color:var(--muted)}
+#tGuesses{list-style:none;margin:0;padding:.3rem;max-height:300px;overflow-y:auto}
+#tGuesses li{display:flex;align-items:center;gap:.5rem;padding:.35rem .45rem;border-radius:8px;font-size:.9rem}
+#tGuesses li:nth-child(odd){background:var(--bg)}
+#tGuesses li .who{color:var(--muted);font-size:.8rem;flex:none;max-width:5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tGuesses li .what{flex:1;overflow-wrap:anywhere}
+#tGuesses li.hit{background:var(--gold-soft)}
+#tGuesses .tag{font-size:.78rem;color:#7A5B1E;flex:none}
+#tGuesses .ok{flex:none;border:1px solid var(--olive);color:var(--olive);background:#fff;border-radius:8px;font-size:.8rem;padding:.3rem .55rem;min-height:2.1rem}
+#tGuesses .empty{color:var(--muted);justify-content:center;font-size:.85rem;background:none!important;padding:1rem}
+.err{color:var(--red);font-size:.85rem;min-height:1.2em}
+</style>
+</head>
+<body class="locked">
+<main>
+  <div class="topbar"><span>新人平板</span><nav><a href="screen.html" target="_blank">投影幕</a><a href="setup.html">題目設定</a><button class="linkbtn" id="logout">登出</button></nav></div>
+  <div class="card t">
+    <div class="t-grid">
+      <div>
+        <div class="t-head">
+          <div class="qno">第 <b id="tNo">-</b> / <span id="tTotal">-</span> 題</div>
+          <span class="pill" id="tStatus">載入中</span>
+        </div>
+        <div class="qtext" id="tQ"></div>
+        <details class="ans"><summary>偷看答案（只有平板看得到）</summary><div id="tAns"></div></details>
+        <div class="canvas-wrap"><canvas id="tCanvas"></canvas></div>
+        <div class="tools">
+          <span id="swatches" style="display:contents"></span>
+          <span class="sep"></span>
+          <button class="tbtn size" data-size="4" aria-label="細筆"><i style="width:5px;height:5px"></i></button>
+          <button class="tbtn size on" data-size="9" aria-label="中筆"><i style="width:9px;height:9px"></i></button>
+          <button class="tbtn size" data-size="18" aria-label="粗筆"><i style="width:15px;height:15px"></i></button>
+          <span class="sep"></span>
+          <button class="tbtn" id="eraser">橡皮擦</button>
+          <button class="tbtn" id="undo">復原</button>
+          <button class="tbtn" id="clear">清除</button>
+        </div>
+        <label class="opt"><input type="checkbox" id="penOnly"> 只用觸控筆畫（手掌靠在螢幕上不會畫到）</label>
+      </div>
+      <div class="t-side">
+        <div class="actions">
+          <button class="btn primary" id="btnStart">開始搶答</button>
+          <button class="btn" id="btnReveal">公布答案</button>
+          <button class="btn" id="btnNext">下一題 →</button>
+        </div>
+        <button class="btn" id="btnBoard">顯示排行榜</button>
+        <div class="err" id="tErr"></div>
+        <div class="guess-box">
+          <h3>搶答清單 <small>看到接近的答案，按「算對」</small></h3>
+          <ul id="tGuesses"></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="tablet.js"></script>
+</body>
+</html>

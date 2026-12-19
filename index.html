@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
+<title>婚禮你畫我猜</title>
+<meta name="description" content="看投影幕上新人畫的畫，第一個打出正確答案的人就得分！">
+<meta property="og:title" content="婚禮你畫我猜">
+<meta property="og:description" content="看投影幕上新人畫的畫，第一個打出正確答案的人就得分！">
+<meta name="theme-color" content="#F3EEE3">
+<link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100svh}
+.wrap{max-width:440px;margin:0 auto;padding:1.1rem 1rem calc(1.6rem + env(safe-area-inset-bottom));min-height:100svh;display:flex;flex-direction:column}
+.p-join{margin:auto 0;display:flex;flex-direction:column;gap:.9rem;text-align:center}
+.j-brand{font-family:var(--serif);color:var(--olive)}
+.j-brand .en{font-size:.72rem;letter-spacing:.3em;color:var(--gold)}
+.j-brand h1{margin:.25rem 0 0;font-size:1.7rem}
+.p-join p{margin:0;color:var(--muted);font-size:.95rem;line-height:1.7}
+.p-form{display:flex;flex-direction:column;gap:.55rem}
+.p-brand{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--serif);color:var(--olive)}
+.p-brand h1{margin:0;font-size:1.25rem}
+.p-brand span{font-family:var(--sans);font-size:.85rem;color:var(--muted)}
+.p-q{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:.85rem .9rem;margin-top:.8rem}
+.p-q .row{display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted)}
+.p-q .row b{color:var(--olive);font-variant-numeric:tabular-nums}
+.p-q .row b.urgent{color:var(--red)}
+.p-q .tx{font-family:var(--serif);font-size:1.25rem;font-weight:700;margin-top:.25rem;line-height:1.45}
+.p-state{margin:.8rem 0 .6rem;font-size:.95rem;text-align:center;color:var(--muted);min-height:1.4em}
+.p-state.won{color:#7A5B1E;font-weight:600}
+.p-as{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--muted);margin-bottom:.5rem;flex-wrap:wrap}
+.p-as b{color:var(--ink)}
+.field.mini{width:9.5rem;padding:.45rem .6rem;font-size:16px;border-radius:8px}
+.p-row{display:flex;gap:.45rem}
+.p-row .field{flex:1;font-size:16px}
+.p-row .btn{flex:none;padding:.75rem 1.2rem}
+.p-msg{min-height:1.5em;font-size:.92rem;margin:.55rem .2rem;color:var(--muted)}
+.p-msg.ok{color:var(--olive);font-weight:700}
+.p-msg.no{color:var(--red)}
+.p-hist{list-style:none;margin:.2rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.p-hist li{display:flex;justify-content:space-between;gap:.5rem;font-size:.9rem;padding:.5rem .7rem;border-radius:10px;background:var(--paper)}
+.p-hist li span{color:var(--muted);flex:none}
+.p-hist li.hit{background:var(--gold-soft)}
+.p-hist li.hit span{color:#7A5B1E;font-weight:600}
+.leaders{list-style:none;padding:0;margin:.4rem 0 0;display:flex;flex-direction:column;gap:.3rem}
+.leaders li{display:flex;justify-content:space-between;background:var(--paper);border-radius:10px;padding:.45rem .7rem;font-size:.9rem}
+.leaders li.me{background:var(--gold-soft);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="p-join" id="pJoin" hidden>
+    <div class="j-brand"><div class="en">DRAW &amp; GUESS</div><h1>婚禮你畫我猜</h1></div>
+    <p>看投影幕上新人畫的畫<br>第一個打出正確答案的人就得分！</p>
+    <form class="p-form" id="pJoinForm" autocomplete="off">
+      <input class="field" id="pNick" maxlength="12" placeholder="你的名字（例如：小美）" enterkeyhint="go" style="font-size:16px">
+      <button class="btn primary" id="pJoinBtn">加入遊戲</button>
+    </form>
+    <div class="p-msg no" id="pJoinMsg"></div>
+  </section>
+
+  <section id="pGame" hidden>
+    <div class="p-brand"><h1>婚禮你畫我猜</h1><span id="pScore"></span></div>
+    <div class="p-q"><div class="row"><span id="pNo"></span><b id="pTime"></b></div><div class="tx" id="pQ">載入中…</div></div>
+    <div class="p-state" id="pState"></div>
+    <div class="p-as" id="pAs">以 <b id="pName"></b> 作答 <button type="button" class="linkbtn" id="pRename">改名字</button></div>
+    <form class="p-as" id="pRenameForm" hidden autocomplete="off">
+      <input class="field mini" id="pNewName" maxlength="12" aria-label="新的名字">
+      <button class="linkbtn">儲存</button><button type="button" class="linkbtn" id="pRenameCancel">取消</button>
+    </form>
+    <form class="p-form" id="pForm" autocomplete="off">
+      <div class="p-row">
+        <input class="field" id="pInput" maxlength="20" placeholder="輸入答案" enterkeyhint="send" autocomplete="off" autocorrect="off">
+        <button class="btn primary" id="pSend">送出</button>
+      </div>
+    </form>
+    <div class="p-msg" id="pMsg"></div>
+    <ul class="p-hist" id="pHist"></ul>
+    <ol class="leaders" id="pLeaders" hidden></ol>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="guest.js"></script>
+</body>
+</html>

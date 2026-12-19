@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>投影幕｜婚禮你畫我猜</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body.locked main{display:none}
+body{background:#2E2A24}
+main{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:.6rem}
+.s-tools{position:fixed;bottom:.4rem;right:.6rem;display:flex;gap:.4rem;z-index:5;opacity:.35;transition:opacity .2s}
+.s-tools:hover{opacity:1}
+.screen-frame{position:relative;width:min(100%, calc((100vh - 1.2rem) * 16 / 9));aspect-ratio:16/9;container-type:inline-size;background:var(--bg);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+body.full main{padding:0}
+body.full .screen-frame{width:100vw;height:100vh;aspect-ratio:auto;border-radius:0}
+body.full .s-tools{opacity:0}
+body.full .s-tools:hover{opacity:1}
+.s-head{display:flex;align-items:center;gap:1.4cqw;padding:1.3cqw 2cqw;background:var(--paper);border-bottom:.15cqw solid var(--line)}
+.s-qno{font-family:var(--serif);font-size:2.4cqw;color:#fff;background:var(--olive);border-radius:.8cqw;padding:.3cqw 1.1cqw;flex:none}
+.s-q{font-family:var(--serif);font-size:3cqw;font-weight:700;flex:1;line-height:1.25}
+.s-timer{font-size:3.4cqw;font-weight:700;font-variant-numeric:tabular-nums;color:var(--olive);flex:none;min-width:8cqw;text-align:right}
+.s-timer.urgent{color:var(--red)}
+.s-timer.off{color:var(--muted);font-size:1.7cqw;font-weight:500}
+.s-bar{height:.6cqw;background:#E5DDCC}
+.s-bar i{display:block;height:100%;width:0;background:var(--olive);transition:width .25s linear}
+.s-bar.urgent i{background:var(--red)}
+.s-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 30cqw;gap:1.4cqw;padding:1.3cqw 2cqw 1.5cqw;min-height:0}
+.s-canvas{display:flex;align-items:center;justify-content:center;min-height:0}
+.s-canvas .canvas-wrap{height:100%;width:auto;max-width:100%;border-radius:1cqw;border-width:.15cqw}
+.s-feed{display:flex;flex-direction:column;min-height:0;background:var(--paper);border:.15cqw solid var(--line);border-radius:1cqw;overflow:hidden}
+.feed-head{display:flex;justify-content:space-between;align-items:baseline;padding:.9cqw 1.2cqw;font-size:1.8cqw;font-weight:700;border-bottom:.15cqw solid var(--line)}
+.feed-head small{font-weight:400;color:var(--muted);font-size:1.3cqw}
+#sFeed{list-style:none;margin:0;padding:.6cqw 1cqw;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.4cqw}
+#sFeed li{font-size:1.65cqw;line-height:1.3;padding:.3cqw .7cqw;border-radius:.6cqw;overflow-wrap:anywhere}
+#sFeed li.new{animation:pop .25s ease-out}
+#sFeed li b{color:var(--olive);margin-right:.6cqw}
+#sFeed li.hit{background:var(--gold-soft)}
+#sFeed li.hit b{color:#7A5B1E}
+#sFeed .empty{color:var(--muted);text-align:center;font-size:1.5cqw;margin:auto 0;animation:none}
+.join{display:flex;gap:1.2cqw;align-items:center;padding:1cqw 1.2cqw;border-top:.15cqw solid var(--line);font-size:1.3cqw;color:var(--muted);line-height:1.4}
+#sQR{width:9cqw;height:9cqw;flex:none;background:#fff;padding:.5cqw;border-radius:.6cqw}
+#sQR canvas,#sQR img{width:100%!important;height:100%!important;display:block}
+.join b{display:block;color:var(--ink);font-size:1.6cqw;margin-bottom:.2cqw}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,39,33,.5);animation:fade .3s}
+.o-card{background:var(--paper);border-radius:2cqw;padding:3cqw 5cqw;text-align:center;border:.3cqw solid var(--gold);box-shadow:0 2cqw 5cqw rgba(0,0,0,.25);animation:pop .35s ease-out;max-width:80%}
+.o-kicker{font-size:2cqw;color:var(--gold);font-weight:700}
+.o-name{font-family:var(--serif);font-size:4.6cqw;font-weight:700;margin:.8cqw 0 .6cqw;line-height:1.2}
+.o-ans{font-size:2.4cqw;color:var(--muted)}
+.o-ans b{color:var(--olive)}
+.board{min-width:46cqw;text-align:left;padding:2.6cqw 4cqw}
+.board h2{font-family:var(--serif);text-align:center;font-size:3.6cqw;margin:0 0 1.6cqw}
+.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7cqw}
+.board li{display:flex;align-items:center;gap:1.4cqw;font-size:2cqw;padding:.6cqw 1cqw;border-radius:.8cqw}
+.board li .rk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ECE6D8;font-weight:700;flex:none}
+.board li .nm{flex:1}
+.board li .pt{font-weight:700;color:var(--olive);font-variant-numeric:tabular-nums}
+.board li.r1{background:var(--gold-soft);font-size:2.6cqw}
+.board li.r1 .rk{background:var(--gold);color:#fff}
+.board li.r2 .rk{background:#B9B3A6;color:#fff}
+.board li.r3 .rk{background:#B78A62;color:#fff}
+.board .none{justify-content:center;color:var(--muted)}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+</head>
+<body class="locked">
+<main>
+  <div class="s-tools"><button class="tbtn" id="btnSound">開啟音效</button><button class="tbtn" id="btnFull">全螢幕</button><button class="tbtn" id="logout">登出</button></div>
+  <div class="screen-frame" id="frame">
+    <header class="s-head">
+      <span class="s-qno" id="sNo">Q1</span>
+      <span class="s-q" id="sQ">載入中…</span>
+      <span class="s-timer off" id="sTimer"></span>
+    </header>
+    <div class="s-bar" id="sBar"><i></i></div>
+    <div class="s-body">
+      <div class="s-canvas"><div class="canvas-wrap"><canvas id="sCanvas"></canvas></div></div>
+      <aside class="s-feed">
+        <div class="feed-head">搶答區 <small><span id="sCount">0</span> 則答案</small></div>
+        <ul id="sFeed"></ul>
+        <div class="join"><div id="sQR" aria-label="加入遊戲的 QR Code"></div><div><b>掃 QR Code 一起搶答</b>打開就能玩，不用下載</div></div>
+      </aside>
+    </div>
+    <div class="overlay" id="sWinner" hidden>
+      <div class="o-card"><div class="o-kicker" id="oKicker"></div><div class="o-name" id="oName"></div><div class="o-ans">答案：<b id="oAns"></b></div></div>
+    </div>
+    <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol></div></div>
+    <canvas id="confetti"></canvas>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="screen.js"></script>
+</body>
+</html>

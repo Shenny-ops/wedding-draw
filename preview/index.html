@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>婚禮你畫我猜｜預覽</title>
+<meta name="claude:search" content="婚禮上的你畫我猜搶答遊戲預覽。新人在平板上畫畫，投影幕即時顯示畫面、倒數計時和搶答留言，賓客用手機輸入答案，第一個答對的人得分，最後公布排行榜。橄欖綠與米色的溫暖風格，可切換平板、投影幕、手機、題目設定四個畫面。類似 Pictionary 或 Skribbl 的派對遊戲。">
+<style>
+:root{
+  --bg:#F3EEE3; --paper:#FFFDF8; --ink:#2B2721; --muted:#6B6357;
+  --olive:#5C6838; --olive-2:#869061; --olive-soft:#E7EAD9;
+  --gold:#A98236; --gold-soft:#F4E9CF; --line:#DCD2BF; --red:#A4523E; --red-soft:#F5E1DA;
+  --serif:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --sans:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-text-size-adjust:100%}
+body{overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible{outline:3px solid var(--olive-2);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.banner{background:var(--gold-soft);color:#6A5220;text-align:center;font-size:.8rem;padding:.4rem .75rem;border-bottom:1px solid #E6D6AE}
+.tabs{position:sticky;top:0;z-index:20;display:flex;gap:.35rem;padding:.55rem .6rem;background:rgba(243,238,227,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);overflow-x:auto}
+.tabs button{flex:1 0 auto;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:.5rem .85rem;font-size:.9rem;white-space:nowrap;min-height:2.6rem}
+.tabs button.on{background:var(--olive);border-color:var(--olive);color:#fff}
+main{padding:.9rem .7rem 2.5rem;max-width:1500px;margin:0 auto}
+.pane{display:none}
+main[data-view="tablet"] #tablet,main[data-view="screen"] #screen,main[data-view="phone"] #phone,main[data-view="setup"] #setup{display:block}
+main[data-view="all"]{display:grid;gap:1rem;grid-template-columns:minmax(0,1fr)}
+main[data-view="all"] #tablet,main[data-view="all"] #screen,main[data-view="all"] #phone{display:block}
+@media(min-width:1100px){main[data-view="all"]{grid-template-columns:minmax(0,1.05fr) minmax(0,1.5fr) minmax(0,.75fr);align-items:start}}
+.pane-label{font-size:.78rem;color:var(--muted);margin:0 0 .45rem .15rem;display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:16px}
+.pill{font-size:.8rem;padding:.25rem .65rem;border-radius:999px;background:#ECE6D8;color:var(--muted);white-space:nowrap}
+.pill.open{background:var(--olive-soft);color:var(--olive)}
+.pill.won{background:var(--gold-soft);color:#7A5B1E}
+.pill.urgent{background:var(--red-soft);color:var(--red)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:.75rem .6rem;font-size:1rem;font-weight:600;min-height:2.9rem}
+.btn.primary{background:var(--olive);border-color:var(--olive);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.tbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:.45rem .7rem;font-size:.88rem;min-height:2.6rem}
+.tbtn.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.canvas-wrap{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#FFFEFB}
+.canvas-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+@keyframes pop{from{transform:scale(.92);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<div class="banner">預覽模式：全部是假資料，不會連到資料庫。四個畫面互相連動；重新整理也會保留進度。</div>
+<nav class="tabs" id="tabs">
+  <button data-view="tablet">新人平板</button>
+  <button data-view="screen">投影幕</button>
+  <button data-view="phone">賓客手機</button>
+  <button data-view="setup">題目設定</button>
+  <button data-view="all">一起看</button>
+</nav>
+
+<main id="app" data-view="tablet">
+
+<!-- ================= 平板 ================= -->
+<style>
+#tablet .card{padding:.9rem;max-width:1100px;margin:0 auto;container-type:inline-size}
+.t-grid{display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}
+@container (min-width:820px){.t-grid{grid-template-columns:minmax(0,1fr) 300px}.t-side{max-height:none}}
+.t-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.qno{font-size:.85rem;color:var(--muted)}
+.qno b{color:var(--ink);font-size:1rem}
+.qtext{font-family:var(--serif);font-size:1.3rem;font-weight:700;margin:.5rem 0 .3rem;line-height:1.4}
+details.ans{font-size:.85rem;color:var(--muted);margin-bottom:.6rem}
+details.ans summary{cursor:pointer;padding:.2rem 0}
+details.ans div{margin-top:.3rem;color:var(--ink)}
+#tCanvas{touch-action:none;cursor:crosshair}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.7rem 0 0}
+.swatch{width:2.4rem;height:2.4rem;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+.swatch.on{box-shadow:0 0 0 2.5px var(--ink)}
+.sep{width:1px;height:1.8rem;background:var(--line);margin:0 .1rem}
+.size{display:inline-flex;align-items:center;justify-content:center;width:2.6rem;padding:0}
+.size i{display:block;flex:none;border-radius:50%;background:currentColor}
+.penonly{display:flex;align-items:center;gap:.4rem;font-size:.85rem;color:var(--muted);margin-top:.55rem}
+.penonly input{width:1.1rem;height:1.1rem}
+.t-side{display:flex;flex-direction:column;gap:.6rem}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.actions #btnStart{grid-column:1/-1}
+.guess-box{border:1px solid var(--line);border-radius:12px;background:#fff;display:flex;flex-direction:column;min-height:0}
+.guess-box h3{margin:0;font-size:.9rem;padding:.6rem .75rem;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.guess-box h3 small{font-weight:400;color:var(--muted)}
+#tGuesses{list-style:none;margin:0;padding:.3rem;max-height:260px;overflow-y:auto}
+#tGuesses li{display:flex;align-items:center;gap:.5rem;padding:.35rem .45rem;border-radius:8px;font-size:.9rem}
+#tGuesses li:nth-child(odd){background:var(--bg)}
+#tGuesses li .who{color:var(--muted);font-size:.8rem;flex:none;max-width:5.5em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tGuesses li .what{flex:1;overflow-wrap:anywhere}
+#tGuesses li.hit{background:var(--gold-soft)}
+#tGuesses .ok{flex:none;border:1px solid var(--olive);color:var(--olive);background:#fff;border-radius:8px;font-size:.8rem;padding:.3rem .55rem;min-height:2.1rem}
+#tGuesses .empty{color:var(--muted);justify-content:center;font-size:.85rem;background:none!important;padding:1rem}
+.bot{display:flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted)}
+</style>
+<section class="pane" id="tablet">
+  <p class="pane-label">新人平板（畫畫、控制題目、人工判定）</p>
+  <div class="card">
+    <div class="t-grid">
+      <div>
+        <div class="t-head">
+          <div class="qno">第 <b id="tNo">1</b> / <span id="tTotal">5</span> 題</div>
+          <span class="pill" id="tStatus">等待開始</span>
+        </div>
+        <div class="qtext" id="tQ"></div>
+        <details class="ans"><summary>偷看答案（只有平板看得到）</summary><div id="tAns"></div></details>
+        <div class="canvas-wrap"><canvas id="tCanvas"></canvas></div>
+        <div class="tools">
+          <span id="swatches" style="display:contents"></span>
+          <span class="sep"></span>
+          <button class="tbtn size" data-size="4" aria-label="細筆"><i style="width:5px;height:5px"></i></button>
+          <button class="tbtn size on" data-size="9" aria-label="中筆"><i style="width:9px;height:9px"></i></button>
+          <button class="tbtn size" data-size="18" aria-label="粗筆"><i style="width:15px;height:15px"></i></button>
+          <span class="sep"></span>
+          <button class="tbtn" id="eraser">橡皮擦</button>
+          <button class="tbtn" id="undo">復原</button>
+          <button class="tbtn" id="clear">清除</button>
+        </div>
+        <label class="penonly"><input type="checkbox" id="penOnly"> 只用觸控筆畫（手掌靠在螢幕上不會畫到）</label>
+      </div>
+      <div class="t-side">
+        <div class="actions">
+          <button class="btn primary" id="btnStart">開始搶答</button>
+          <button class="btn" id="btnReveal">公布答案</button>
+          <button class="btn" id="btnNext">下一題 →</button>
+        </div>
+        <button class="btn" id="btnBoard">顯示排行榜</button>
+        <div class="guess-box">
+          <h3>搶答清單 <small>看到接近的答案，按「算對」</small></h3>
+          <ul id="tGuesses"></ul>
+        </div>
+        <label class="bot"><input type="checkbox" id="botToggle" checked> 假賓客自動搶答（只有預覽才有）</label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 投影幕 ================= -->
+<style>
+.s-tools{display:flex;gap:.4rem}
+.screen-frame{position:relative;width:100%;aspect-ratio:16/9;container-type:inline-size;background:var(--bg);border-radius:14px;overflow:hidden;border:6px solid #2E2A24;box-shadow:0 10px 30px rgba(0,0,0,.12);display:flex;flex-direction:column}
+.screen-frame:fullscreen{border:0;border-radius:0;width:100vw;height:100vh;aspect-ratio:auto}
+.s-head{display:flex;align-items:center;gap:1.4cqw;padding:1.3cqw 2cqw;background:var(--paper);border-bottom:.15cqw solid var(--line)}
+.s-qno{font-family:var(--serif);font-size:2.4cqw;color:#fff;background:var(--olive);border-radius:.8cqw;padding:.3cqw 1.1cqw;flex:none}
+.s-q{font-family:var(--serif);font-size:3cqw;font-weight:700;flex:1;line-height:1.25}
+.s-timer{font-size:3.4cqw;font-weight:700;font-variant-numeric:tabular-nums;color:var(--olive);flex:none;min-width:8cqw;text-align:right}
+.s-timer.urgent{color:var(--red)}
+.s-timer.off{color:var(--muted);font-size:1.7cqw;font-weight:500}
+.s-bar{height:.6cqw;background:#E5DDCC}
+.s-bar i{display:block;height:100%;width:0;background:var(--olive);transition:width .25s linear}
+.s-bar.urgent i{background:var(--red)}
+.s-body{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 30cqw;gap:1.4cqw;padding:1.3cqw 2cqw 1.5cqw;min-height:0}
+.s-canvas{display:flex;align-items:center;justify-content:center;min-height:0}
+.s-canvas .canvas-wrap{height:100%;width:auto;max-width:100%;border-radius:1cqw;border-width:.15cqw}
+.s-feed{display:flex;flex-direction:column;min-height:0;background:var(--paper);border:.15cqw solid var(--line);border-radius:1cqw;overflow:hidden}
+.feed-head{display:flex;justify-content:space-between;align-items:baseline;padding:.9cqw 1.2cqw;font-size:1.8cqw;font-weight:700;border-bottom:.15cqw solid var(--line)}
+.feed-head small{font-weight:400;color:var(--muted);font-size:1.3cqw}
+#sFeed{list-style:none;margin:0;padding:.6cqw 1cqw;flex:1;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.4cqw}
+#sFeed li{font-size:1.65cqw;line-height:1.3;padding:.3cqw .7cqw;border-radius:.6cqw;animation:pop .25s ease-out;overflow-wrap:anywhere}
+#sFeed li b{color:var(--olive);margin-right:.6cqw}
+#sFeed li.hit{background:var(--gold-soft)}
+#sFeed li.hit b{color:#7A5B1E}
+#sFeed .empty{color:var(--muted);text-align:center;font-size:1.5cqw;margin:auto 0}
+.join{display:flex;gap:1.2cqw;align-items:center;padding:1cqw 1.2cqw;border-top:.15cqw solid var(--line);font-size:1.3cqw;color:var(--muted);line-height:1.4}
+#sQR{width:9cqw;height:9cqw;flex:none;background:#fff;padding:.5cqw;border-radius:.6cqw}
+#sQR canvas,#sQR img{width:100%!important;height:100%!important;display:block}
+.join b{display:block;color:var(--ink);font-size:1.6cqw;margin-bottom:.2cqw}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,39,33,.5);animation:fade .3s}
+.overlay[hidden]{display:none}
+.o-card{background:var(--paper);border-radius:2cqw;padding:3cqw 5cqw;text-align:center;border:.3cqw solid var(--gold);box-shadow:0 2cqw 5cqw rgba(0,0,0,.25);animation:pop .35s ease-out;max-width:80%}
+.o-kicker{font-size:2cqw;color:var(--gold);font-weight:700}
+.o-name{font-family:var(--serif);font-size:4.6cqw;font-weight:700;margin:.8cqw 0 .6cqw;line-height:1.2}
+.o-ans{font-size:2.4cqw;color:var(--muted)}
+.o-ans b{color:var(--olive)}
+.board{min-width:46cqw;text-align:left;padding:2.6cqw 4cqw}
+.board h2{font-family:var(--serif);text-align:center;font-size:3.6cqw;margin:0 0 1.6cqw}
+.board ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.7cqw}
+.board li{display:flex;align-items:center;gap:1.4cqw;font-size:2cqw;padding:.6cqw 1cqw;border-radius:.8cqw}
+.board li .rk{width:3.4cqw;height:3.4cqw;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#ECE6D8;font-weight:700;flex:none}
+.board li .nm{flex:1}
+.board li .pt{font-weight:700;color:var(--olive);font-variant-numeric:tabular-nums}
+.board li.r1{background:var(--gold-soft);font-size:2.6cqw}
+.board li.r1 .rk{background:var(--gold);color:#fff}
+.board li.r2 .rk{background:#B9B3A6;color:#fff}
+.board li.r3 .rk{background:#B78A62;color:#fff}
+.board .none{text-align:center;color:var(--muted);font-size:2cqw}
+#confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+<section class="pane" id="screen">
+  <div class="pane-label"><span>投影幕（16:9，現場大家看的畫面）</span>
+    <span class="s-tools"><button class="tbtn" id="btnSound">開啟音效</button><button class="tbtn" id="btnFull">全螢幕</button></span></div>
+  <div class="screen-frame" id="screenFrame">
+    <header class="s-head">
+      <span class="s-qno" id="sNo">Q1</span>
+      <span class="s-q" id="sQ"></span>
+      <span class="s-timer off" id="sTimer">等待開始</span>
+    </header>
+    <div class="s-bar" id="sBar"><i></i></div>
+    <div class="s-body">
+      <div class="s-canvas"><div class="canvas-wrap"><canvas id="sCanvas"></canvas></div></div>
+      <aside class="s-feed">
+        <div class="feed-head">搶答區 <small><span id="sCount">0</span> 則答案</small></div>
+        <ul id="sFeed"></ul>
+        <div class="join"><div id="sQR" aria-label="加入遊戲的 QR Code"></div><div><b>掃 QR Code 一起搶答</b>打開就能玩，不用下載</div></div>
+      </aside>
+    </div>
+    <div class="overlay" id="sWinner" hidden>
+      <div class="o-card"><div class="o-kicker" id="oKicker"></div><div class="o-name" id="oName"></div><div class="o-ans">答案：<b id="oAns"></b></div></div>
+    </div>
+    <div class="overlay" id="sBoard" hidden><div class="o-card board"><h2 id="bTitle">目前排行榜</h2><ol id="bList"></ol></div></div>
+    <canvas id="confetti"></canvas>
+  </div>
+</section>
+
+<!-- ================= 手機 ================= -->
+<style>
+.phone-frame{max-width:390px;margin:0 auto;min-height:620px;background:var(--paper);border:1px solid var(--line);border-radius:28px;padding:1.1rem 1rem 1.4rem;display:flex;flex-direction:column}
+.p-brand{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--serif);color:var(--olive)}
+.p-brand h2{margin:0;font-size:1.25rem}
+.p-brand span{font-family:var(--sans);font-size:.8rem;color:var(--muted)}
+.p-q{background:var(--bg);border-radius:14px;padding:.85rem .9rem;margin-top:.8rem}
+.p-q .row{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.p-q .row b{color:var(--olive);font-variant-numeric:tabular-nums}
+.p-q .row b.urgent{color:var(--red)}
+.p-q .tx{font-family:var(--serif);font-size:1.2rem;font-weight:700;margin-top:.25rem;line-height:1.45}
+.p-state{margin:.75rem 0 .55rem;font-size:.92rem;text-align:center;color:var(--muted);min-height:1.4em}
+.p-state.won{color:#7A5B1E;font-weight:600}
+.field{width:100%;border:1px solid var(--line);border-radius:12px;padding:.8rem .9rem;font-size:1rem;background:#fff;outline:none}
+.field:focus{border-color:var(--olive-2);box-shadow:0 0 0 3px var(--olive-soft)}
+.p-form{display:flex;flex-direction:column;gap:.5rem}
+.p-row{display:flex;gap:.45rem}
+.p-row .field{flex:1}
+.p-row .btn{flex:none;padding:.75rem 1.15rem}
+.p-as{font-size:.82rem;color:var(--muted);display:flex;align-items:center;gap:.4rem}
+.p-as b{color:var(--ink)}
+.linkbtn{border:0;background:none;color:var(--olive);text-decoration:underline;padding:.3rem;font-size:.82rem;min-height:2rem}
+.p-msg{min-height:1.5em;font-size:.9rem;margin:.5rem .2rem;color:var(--muted)}
+.p-msg.ok{color:var(--olive);font-weight:700}
+.p-msg.no{color:var(--red)}
+.p-join{margin:auto 0;display:flex;flex-direction:column;gap:.9rem;text-align:center}
+.j-brand{font-family:var(--serif);color:var(--olive)}
+.j-brand .en{font-size:.72rem;letter-spacing:.3em;color:var(--gold)}
+.j-brand h2{margin:.25rem 0 0;font-size:1.6rem}
+.p-join p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.7}
+#pGame{display:flex;flex-direction:column}
+.p-as{margin-bottom:.5rem}
+.field.mini{width:9rem;padding:.4rem .6rem;font-size:16px;border-radius:8px}
+.p-hist{list-style:none;margin:.2rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.p-hist li{display:flex;justify-content:space-between;gap:.5rem;font-size:.88rem;padding:.5rem .7rem;border-radius:10px;background:var(--bg)}
+.p-hist li span{color:var(--muted);flex:none}
+.p-hist li.hit{background:var(--gold-soft)}
+.p-hist li.hit span{color:#7A5B1E;font-weight:600}
+</style>
+<section class="pane" id="phone">
+  <p class="pane-label">賓客手機（掃 QR Code 後先填名字，再進作答區）</p>
+  <div class="phone-frame">
+    <div class="p-join" id="pJoin">
+      <div class="j-brand"><div class="en">DRAW &amp; GUESS</div><h2>婚禮你畫我猜</h2></div>
+      <p>看投影幕上新人畫的畫<br>第一個打出正確答案的人就得分！</p>
+      <form class="p-form" id="pJoinForm" autocomplete="off">
+        <input class="field" id="pNick" maxlength="12" placeholder="你的名字（例如：小美）" enterkeyhint="go">
+        <button class="btn primary">加入遊戲</button>
+      </form>
+      <div class="p-msg no" id="pJoinMsg"></div>
+    </div>
+    <div id="pGame" hidden>
+    <div class="p-brand"><h2>婚禮你畫我猜</h2><span id="pScore"></span></div>
+    <div class="p-q"><div class="row"><span id="pNo">第 1 題</span><b id="pTime"></b></div><div class="tx" id="pQ"></div></div>
+    <div class="p-state" id="pState"></div>
+    <div class="p-as" id="pAs">以 <b id="pName"></b> 作答 <button type="button" class="linkbtn" id="pRename">改名字</button></div>
+    <form class="p-as" id="pRenameForm" hidden autocomplete="off">
+      <input class="field mini" id="pNewName" maxlength="12" aria-label="新的名字">
+      <button class="linkbtn" id="pRenameSave">儲存</button><button type="button" class="linkbtn" id="pRenameCancel">取消</button>
+    </form>
+    <form class="p-form" id="pForm" autocomplete="off">
+      <div class="p-row">
+        <input class="field" id="pInput" maxlength="20" placeholder="輸入答案" enterkeyhint="send">
+        <button class="btn primary" id="pSend">送出</button>
+      </div>
+    </form>
+    <div class="p-msg" id="pMsg"></div>
+    <ul class="p-hist" id="pHist"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 題目設定 ================= -->
+<style>
+#setup .card{max-width:760px;margin:0 auto;padding:1rem}
+.lock{font-size:.82rem;color:var(--muted);background:var(--bg);border-radius:10px;padding:.6rem .75rem;margin-bottom:.9rem;line-height:1.6}
+.set-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:1rem}
+.set-row label{font-weight:600;font-size:.95rem}
+.set-row .field{width:6.5rem}
+.set-row small{color:var(--muted)}
+.qitem{border:1px solid var(--line);border-radius:14px;padding:.8rem;margin-bottom:.7rem;background:#fff}
+.qitem.cur{border-color:var(--olive-2);box-shadow:0 0 0 2px var(--olive-soft)}
+.qitem-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.5rem;gap:.4rem}
+.qitem-head b{font-size:.9rem}
+.qitem-head .acts{display:flex;gap:.3rem}
+.qitem-head .acts button{min-width:2.6rem}
+.qitem label{display:block;font-size:.8rem;color:var(--muted);margin:.45rem 0 .2rem}
+.qitem .hint{font-size:.75rem;color:var(--muted);margin-top:.2rem}
+.set-foot{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.4rem}
+.set-foot .btn{flex:1 1 10rem}
+#btnReset.arm{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<section class="pane" id="setup">
+  <p class="pane-label">題目設定（婚禮前先設定好，改了馬上生效）</p>
+  <div class="card">
+    <div class="lock">正式版這一頁要先登入才能進去，賓客看不到。答案只存在資料庫，不會出現在賓客的網頁裡。</div>
+    <div class="set-row"><label for="setSec">每題倒數</label><input class="field" id="setSec" type="number" min="0" max="600" inputmode="numeric"> 秒 <small>填 0 就不倒數</small></div>
+    <div id="qList"></div>
+    <div class="set-foot">
+      <button class="btn" id="btnAddQ">＋ 新增題目</button>
+      <button class="btn" id="btnReset">重設遊戲（清除分數和進度）</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+{
+/* ========== 假資料與預設值 ========== */
+const SAMPLE_Q = [
+  { q:'新郎新娘第一次約會的地點？', answers:['淡水老街','淡水'], show:'淡水老街', wrong:['夜市','電影院','咖啡廳','101','海邊','九份','西門町','動物園'] },
+  { q:'新娘最喜歡吃的食物？', answers:['小籠包'], show:'小籠包', wrong:['水餃','包子','火鍋','拉麵','蛋糕','壽司','滷肉飯'] },
+  { q:'兩人第一次一起出國去哪裡？', answers:['日本','東京'], show:'日本東京', wrong:['韓國','泰國','香港','沖繩','新加坡','美國'] },
+  { q:'新郎的興趣是什麼？', answers:['爬山','登山'], show:'爬山', wrong:['打籃球','游泳','釣魚','打電動','跑步','騎腳踏車'] },
+  { q:'他們一起養的寵物是？', answers:['貓','貓咪'], show:'貓咪', wrong:['狗','兔子','倉鼠','魚','烏龜','鸚鵡'] },
+];
+const GENERIC_WRONG = ['餐廳','公園','海邊','夜市','電影院','咖啡廳','書店','山上'];
+const NAMES = ['王小明','陳怡君','林大偉','張雅婷','李志豪','黃佳穎','吳承恩','劉思妤','蔡宗翰','鄭筱涵','謝秉宏','許庭瑄','周子傑','楊雅雯'];
+const COLORS = ['#2B2721','#A4523E','#D08A2E','#5C6838','#3F6C8C','#8B5A8C'];
+const PAPER = '#FFFEFB';
+const JOIN_URL = 'https://example.github.io/wedding-draw/play';   // 示意，上線後換成正式網址
+const LS = 'wdg-preview-v2';
+
+const fresh = () => ({
+  questions: JSON.parse(JSON.stringify(SAMPLE_Q)),
+  seconds: 90, penOnly: false,
+  idx: 0, status: 'idle', guesses: [], winner: null, endsAt: 0, timeUp: false,
+  scores: {}, board: false, final: false, strokes: [],
+  me: { name: '', hist: [], histIdx: -1 },
+});
+let S;
+try { S = JSON.parse(localStorage.getItem(LS)) || fresh(); } catch(e) { S = fresh(); }
+let saveT = 0;
+function save(){ clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch(e){} }, 150); }
+
+const $ = id => document.getElementById(id);
+const Q = () => S.questions[S.idx] || { q:'（還沒有題目）', answers:[], show:'', wrong:[] };
+
+/* ========== 答案比對（正式版在資料庫函式裡） ========== */
+const norm = s => (s||'').normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'');
+function isCorrect(guess, q){
+  const g = norm(guess);
+  return q.answers.some(a => { const n = norm(a); return n && (g === n || (n.length >= 2 && g.includes(n))); });
+}
+
+/* ========== 畫布 ========== */
+const boards = { t:{ canvas:$('tCanvas'), strokes:S.strokes }, s:{ canvas:$('sCanvas'), strokes:JSON.parse(JSON.stringify(S.strokes)) } };
+let pen = { color:COLORS[0], size:9, erase:false };
+function fit(b){
+  const c = b.canvas, r = c.getBoundingClientRect(); if(!r.width) return;
+  const dpr = Math.min(devicePixelRatio||1, 2);
+  const w = Math.round(r.width*dpr), h = Math.round(r.height*dpr);
+  if(c.width !== w || c.height !== h){ c.width = w; c.height = h; }
+  redraw(b);
+}
+function drawSeg(b, s, from){
+  const c = b.canvas, x = c.getContext('2d'), p = s.pts; if(!p.length) return;
+  x.lineCap = 'round'; x.lineJoin = 'round';
+  x.strokeStyle = x.fillStyle = s.erase ? PAPER : s.color;
+  x.lineWidth = s.size/800*c.width*(s.erase?2.2:1);
+  if(p.length === 1 && from === 0){ x.beginPath(); x.arc(p[0][0]*c.width, p[0][1]*c.height, x.lineWidth/2, 0, 7); x.fill(); return; }
+  const st = Math.max(0, from-1);
+  x.beginPath(); x.moveTo(p[st][0]*c.width, p[st][1]*c.height);
+  for(let i=st+1;i<p.length;i++) x.lineTo(p[i][0]*c.width, p[i][1]*c.height);
+  x.stroke();
+}
+function redraw(b){ const c = b.canvas, x = c.getContext('2d'); x.fillStyle = PAPER; x.fillRect(0,0,c.width,c.height); b.strokes.forEach(s => drawSeg(b, s, 0)); }
+
+/* 模擬即時頻道：每 0.1 秒打包送一次給投影幕 */
+let outbox = [];
+const send = m => outbox.push(m);
+setInterval(() => { if(!outbox.length) return; const batch = outbox; outbox = []; setTimeout(() => batch.forEach(receive), 60); }, 100);
+function receive(m){
+  const b = boards.s;
+  if(m.t === 'start') b.strokes.push({ id:m.id, color:m.color, size:m.size, erase:m.erase, pts:[] });
+  else if(m.t === 'pts'){ const s = b.strokes.find(s => s.id === m.id); if(!s) return; const f = s.pts.length; s.pts.push(...m.pts); drawSeg(b, s, f); }
+  else if(m.t === 'undo'){ b.strokes = b.strokes.filter(s => s.id !== m.id); redraw(b); }
+  else if(m.t === 'clear'){ b.strokes = []; redraw(b); }
+}
+
+const tCanvas = $('tCanvas');
+let cur = null, pending = [], sid = S.strokes.reduce((m,s) => Math.max(m, s.id), 0);
+const pos = e => { const r = tCanvas.getBoundingClientRect(); return [ +((e.clientX-r.left)/r.width).toFixed(4), +((e.clientY-r.top)/r.height).toFixed(4) ]; };
+tCanvas.addEventListener('pointerdown', e => {
+  if(S.penOnly && e.pointerType === 'touch') return;
+  e.preventDefault(); tCanvas.setPointerCapture(e.pointerId);
+  cur = { id:++sid, color:pen.color, size:pen.size, erase:pen.erase, pts:[pos(e)] };
+  boards.t.strokes.push(cur); drawSeg(boards.t, cur, 0);
+  send({ t:'start', id:cur.id, color:cur.color, size:cur.size, erase:cur.erase });
+  pending = [cur.pts[0]];
+});
+tCanvas.addEventListener('pointermove', e => {
+  if(!cur) return;
+  const p = pos(e), l = cur.pts[cur.pts.length-1];
+  if(Math.hypot(p[0]-l[0], p[1]-l[1]) < .003) return;
+  const f = cur.pts.length; cur.pts.push(p); drawSeg(boards.t, cur, f); pending.push(p);
+});
+const endStroke = () => { if(cur){ cur = null; save(); } };
+tCanvas.addEventListener('pointerup', endStroke);
+tCanvas.addEventListener('pointercancel', endStroke);
+setInterval(() => { if(pending.length && sid){ send({ t:'pts', id:sid, pts:pending }); pending = []; } }, 100);
+
+COLORS.forEach((c,i) => {
+  const b = document.createElement('button');
+  b.className = 'swatch' + (i ? '' : ' on'); b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label','顏色');
+  b.onclick = () => { pen.color = c; pen.erase = false; $('eraser').classList.remove('on'); markSwatch(); };
+  $('swatches').appendChild(b);
+});
+const markSwatch = () => document.querySelectorAll('.swatch').forEach(x => x.classList.toggle('on', !pen.erase && x.dataset.c === pen.color));
+document.querySelectorAll('[data-size]').forEach(b => b.onclick = () => { pen.size = +b.dataset.size; document.querySelectorAll('[data-size]').forEach(x => x.classList.toggle('on', x === b)); });
+$('eraser').onclick = () => { pen.erase = !pen.erase; $('eraser').classList.toggle('on', pen.erase); markSwatch(); };
+$('undo').onclick = () => { const s = boards.t.strokes.pop(); if(!s) return; redraw(boards.t); send({ t:'undo', id:s.id }); save(); };
+$('clear').onclick = clearBoards;
+function clearBoards(){ boards.t.strokes.length = 0; redraw(boards.t); send({ t:'clear' }); save(); }
+$('penOnly').onchange = e => { S.penOnly = e.target.checked; save(); };
+
+/* ========== 遊戲流程 ========== */
+function award(g, manual){
+  if(S.winner) return;
+  g.hit = true; if(manual) g.manual = true;
+  S.winner = g; S.status = 'won';
+  S.scores[g.name] = (S.scores[g.name]||0) + 1;
+  celebrate();
+}
+$('btnStart').onclick = () => {
+  if(S.status !== 'idle' || !S.questions.length) return;
+  S.status = 'open'; S.timeUp = false;
+  S.endsAt = S.seconds > 0 ? Date.now() + S.seconds*1000 : 0;
+  botWinAt = Date.now() + 18000 + Math.random()*14000;
+  S.board = false; commit();
+};
+$('btnReveal').onclick = () => { if(S.status !== 'open') return; S.status = 'revealed'; commit(); };
+$('btnNext').onclick = () => {
+  const last = S.idx >= S.questions.length-1;
+  if(last){ S.final = true; S.board = true; commit(); return; }
+  S.idx++; S.status = 'idle'; S.guesses = []; S.winner = null; S.timeUp = false; S.board = false;
+  clearBoards(); commit();
+};
+$('btnBoard').onclick = () => { S.board = !S.board; if(!S.board) S.final = false; commit(); };
+
+function submitGuess(name, text){
+  if(S.status !== 'open') return { ok:false };
+  const g = { name, text, hit:false, at:Date.now() };
+  S.guesses.push(g);
+  if(isCorrect(text, Q())){ g.hit = true; if(!S.winner) award(g); }
+  commit();
+  return { ok:true, hit:g.hit, first:S.winner === g };
+}
+function manualOk(i){
+  const g = S.guesses[i]; if(!g || S.winner) return;
+  if(S.status !== 'open' && S.status !== 'revealed') return;
+  award(g, true); commit();
+}
+
+/* 倒數 */
+setInterval(() => {
+  if(S.status === 'open' && S.endsAt && Date.now() >= S.endsAt){ S.status = 'revealed'; S.timeUp = true; commit(); }
+  else renderTimer();
+}, 250);
+
+/* 假賓客 */
+let botWinAt = Date.now() + 25000;
+setInterval(() => {
+  if(!$('botToggle').checked || S.status !== 'open') return;
+  const q = Q(), who = NAMES[Math.floor(Math.random()*NAMES.length)];
+  if(Date.now() > botWinAt && q.answers[0]){ submitGuess(who, q.answers[0]); return; }
+  if(Math.random() < .55){ const pool = q.wrong && q.wrong.length ? q.wrong : GENERIC_WRONG; submitGuess(who, pool[Math.floor(Math.random()*pool.length)]); }
+}, 800);
+
+/* ========== 手機 ========== */
+let lastSend = 0;
+$('pJoinForm').onsubmit = e => {
+  e.preventDefault();
+  const n = $('pNick').value.trim();
+  if(!n){ $('pJoinMsg').textContent = '先填你的名字喔'; $('pNick').focus(); return; }
+  $('pJoinMsg').textContent = '';
+  S.me.name = n; commit(); $('pInput').focus();
+};
+$('pForm').onsubmit = e => {
+  e.preventDefault();
+  if(!S.me.name) return;
+  const v = $('pInput').value.trim(); if(!v) return;
+  if(Date.now() - lastSend < 1500){ msg('慢一點～每 1.5 秒可以送一次', 'no'); return; }
+  lastSend = Date.now();
+  const r = submitGuess(S.me.name, v);
+  if(!r.ok){ msg('這一題還沒開始或已經結束了', 'no'); return; }
+  $('pInput').value = '';
+  if(r.first) msg('答對了！你是第一個！', 'ok');
+  else if(r.hit) msg('答對了，可惜慢了一步', 'no');
+  else msg('不對喔，再猜猜看！', 'no');
+  S.me.hist.unshift({ text:v, res: r.first ? '搶答成功' : r.hit ? '慢了一步' : '不對', hit:r.first });
+  S.me.hist = S.me.hist.slice(0,5); commit();
+};
+const renaming = on => { $('pAs').hidden = on; $('pRenameForm').hidden = !on; if(on){ $('pNewName').value = S.me.name; $('pNewName').focus(); $('pNewName').select(); } };
+$('pRename').onclick = () => renaming(true);
+$('pRenameCancel').onclick = () => renaming(false);
+$('pRenameForm').onsubmit = e => {
+  e.preventDefault();
+  const n = $('pNewName').value.trim(); if(!n){ $('pNewName').focus(); return; }
+  const old = S.me.name;
+  if(n !== old && S.scores[old]){ S.scores[n] = (S.scores[n]||0) + S.scores[old]; delete S.scores[old]; }
+  S.me.name = n; renaming(false); commit();
+};
+function msg(t, cls){ const m = $('pMsg'); m.textContent = t; m.className = 'p-msg ' + (cls||''); }
+
+/* ========== 音效與彩帶 ========== */
+let actx = null;
+$('btnSound').onclick = () => {
+  try {
+    if(actx){ actx.close(); actx = null; }
+    else { actx = new (window.AudioContext||window.webkitAudioContext)(); tone([523,659,784], .09); }
+  } catch(e){ actx = null; }
+  $('btnSound').textContent = actx ? '音效：開' : '開啟音效';
+  $('btnSound').classList.toggle('on', !!actx);
+};
+function tone(freqs, gap){
+  if(!actx) return;
+  freqs.forEach((f,i) => {
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + i*gap;
+    o.type = 'triangle'; o.frequency.value = f;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t+.02); g.gain.exponentialRampToValueAtTime(.001, t+.5);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t+.55);
+  });
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function celebrate(){
+  tone([523,659,784,1047], .11);
+  if(reduce) return;
+  const c = $('confetti'), r = c.getBoundingClientRect(); if(!r.width) return;
+  c.width = r.width; c.height = r.height;
+  const x = c.getContext('2d'), cols = ['#A98236','#5C6838','#A4523E','#D9C08A','#869061','#fff'];
+  const ps = Array.from({length:140}, () => ({ x:Math.random()*c.width, y:-20-Math.random()*c.height*.5, vx:(Math.random()-.5)*2, vy:2+Math.random()*3, w:4+Math.random()*6, h:6+Math.random()*8, a:Math.random()*6, va:(Math.random()-.5)*.3, c:cols[Math.floor(Math.random()*cols.length)] }));
+  const t0 = performance.now();
+  (function frame(t){
+    x.clearRect(0,0,c.width,c.height);
+    ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x,p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.w/2,-p.h/2,p.w,p.h); x.restore(); });
+    if(t - t0 < 3200) requestAnimationFrame(frame); else x.clearRect(0,0,c.width,c.height);
+  })(t0);
+}
+let lastTick = -1;
+function tickSound(sec){ if(sec <= 5 && sec > 0 && sec !== lastTick){ lastTick = sec; tone([880], 0); } }
+
+/* ========== 全螢幕、QR Code ========== */
+$('btnFull').onclick = async () => {
+  try { if(document.fullscreenElement) await document.exitFullscreen(); else await $('screenFrame').requestFullscreen(); }
+  catch(e){ $('btnFull').textContent = '這裡不能全螢幕'; setTimeout(() => $('btnFull').textContent = '全螢幕', 1800); }
+};
+document.addEventListener('fullscreenchange', () => { $('btnFull').textContent = document.fullscreenElement ? '離開全螢幕' : '全螢幕'; requestAnimationFrame(() => fit(boards.s)); });
+try { new QRCode($('sQR'), { text:JOIN_URL, width:256, height:256, colorDark:'#2B2721', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M }); }
+catch(e){ $('sQR').textContent = 'QR'; }
+
+/* ========== 畫面更新 ========== */
+const STATUS = { idle:'等待開始', open:'搶答中', won:'有人答對了', revealed:'已公布答案' };
+const left = () => S.endsAt ? Math.max(0, Math.ceil((S.endsAt - Date.now())/1000)) : 0;
+const fmt = s => Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+function commit(){ save(); render(); }
+
+function renderTimer(){
+  const st = S.status, sec = left(), timed = st === 'open' && S.endsAt;
+  const urgent = timed && sec <= 10;
+  const tm = $('sTimer');
+  tm.className = 's-timer' + (timed ? (urgent ? ' urgent' : '') : ' off');
+  tm.textContent = timed ? fmt(sec) : st === 'open' ? '不限時' : STATUS[st];
+  const bar = $('sBar'); bar.classList.toggle('urgent', !!urgent);
+  bar.firstElementChild.style.width = timed ? (sec / S.seconds * 100) + '%' : (st === 'open' ? '100%' : '0');
+  const ts = $('tStatus');
+  ts.textContent = st === 'open' ? (timed ? `搶答中・剩 ${sec} 秒` : '搶答中') : st === 'won' ? `${S.winner.name} 答對了` : (S.timeUp ? '時間到' : STATUS[st]);
+  ts.className = 'pill ' + (st === 'open' ? (urgent ? 'urgent' : 'open') : (st === 'idle' ? '' : 'won'));
+  const pt = $('pTime'); pt.textContent = timed ? `剩 ${sec} 秒` : ''; pt.className = urgent ? 'urgent' : '';
+  if(timed) tickSound(sec);
+}
+
+function render(){
+  const q = Q(), st = S.status, n = S.questions.length, last = S.idx >= n-1;
+  /* 平板 */
+  $('tNo').textContent = S.idx+1; $('tTotal').textContent = n;
+  $('tQ').textContent = q.q;
+  $('tAns').textContent = q.answers.length ? `${q.show || q.answers[0]}（也接受：${q.answers.join('、')}）` : '還沒設定答案';
+  $('btnStart').disabled = st !== 'idle' || !n;
+  $('btnStart').textContent = st === 'open' ? '搶答中…' : '開始搶答';
+  $('btnReveal').disabled = st !== 'open';
+  $('btnNext').textContent = last ? '公布總排名' : '下一題 →';
+  $('btnNext').classList.toggle('gold', last && st !== 'idle' && st !== 'open');
+  $('btnNext').disabled = st === 'open';
+  $('btnBoard').textContent = S.board ? '關閉排行榜' : '顯示排行榜';
+  $('penOnly').checked = !!S.penOnly;
+  const tg = $('tGuesses'); tg.innerHTML = '';
+  if(!S.guesses.length){ const li = document.createElement('li'); li.className = 'empty'; li.textContent = st === 'idle' ? '按「開始搶答」後，答案會出現在這裡' : '還沒有人作答'; tg.appendChild(li); }
+  S.guesses.map((g,i) => [g,i]).reverse().slice(0,40).forEach(([g,i]) => {
+    const li = document.createElement('li'); if(g.hit) li.className = 'hit';
+    const a = document.createElement('span'); a.className = 'who'; a.textContent = g.name;
+    const b = document.createElement('span'); b.className = 'what'; b.textContent = g.text;
+    li.append(a, b);
+    if(g === S.winner){ const s = document.createElement('span'); s.textContent = g.manual ? '人工判定' : '答對'; s.style.cssText = 'font-size:.78rem;color:#7A5B1E;flex:none'; li.append(s); }
+    else if(!S.winner && (st === 'open' || st === 'revealed')){ const ok = document.createElement('button'); ok.className = 'ok'; ok.textContent = '算對'; ok.onclick = () => manualOk(i); li.append(ok); }
+    tg.appendChild(li);
+  });
+  /* 投影幕 */
+  $('sNo').textContent = 'Q' + (S.idx+1); $('sQ').textContent = q.q;
+  $('sCount').textContent = S.guesses.length;
+  const feed = $('sFeed'); feed.innerHTML = '';
+  if(!S.guesses.length){ const li = document.createElement('li'); li.className = 'empty'; li.textContent = st === 'idle' ? '新人開始畫之後，大家就可以搶答' : '快來搶答！'; feed.appendChild(li); }
+  S.guesses.slice(-12).forEach(g => {
+    const li = document.createElement('li'); if(g.hit) li.className = 'hit';
+    const b = document.createElement('b'); b.textContent = g.name;
+    li.append(b, document.createTextNode(g === S.winner ? '答對了！' : g.hit ? '答對，慢一步' : g.text));
+    feed.appendChild(li);
+  });
+  const w = $('sWinner');
+  if((st === 'won' || st === 'revealed') && !S.board){
+    w.hidden = false;
+    $('oKicker').textContent = st === 'won' ? (S.winner.manual ? '新人判定答對' : '搶答成功') : (S.timeUp ? '時間到' : '公布答案');
+    $('oName').textContent = st === 'won' ? `${S.winner.name} 答對了！` : '沒有人猜到！';
+    $('oAns').textContent = q.show || q.answers[0] || '';
+  } else w.hidden = true;
+  const bd = $('sBoard'); bd.hidden = !S.board;
+  if(S.board){
+    $('bTitle').textContent = S.final ? '總排名' : '目前排行榜';
+    const list = $('bList'); list.innerHTML = '';
+    const rows = Object.entries(S.scores).sort((a,b) => b[1]-a[1]).slice(0,8);
+    if(!rows.length){ const li = document.createElement('li'); li.className = 'none'; li.textContent = '還沒有人得分'; list.appendChild(li); }
+    let rank = 0, prev = null;
+    rows.forEach(([name,pt],i) => {
+      if(pt !== prev){ rank = i+1; prev = pt; }
+      const li = document.createElement('li'); if(rank <= 3) li.className = 'r' + rank;
+      const r = document.createElement('span'); r.className = 'rk'; r.textContent = rank;
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name;
+      const p = document.createElement('span'); p.className = 'pt'; p.textContent = pt + ' 分';
+      li.append(r, nm, p); list.appendChild(li);
+    });
+  }
+  /* 手機 */
+  $('pNo').textContent = `第 ${S.idx+1} 題`; $('pQ').textContent = q.q;
+  const named = !!S.me.name;
+  $('pJoin').hidden = named; $('pGame').hidden = !named; $('pName').textContent = S.me.name;
+  $('pScore').textContent = named ? `${S.scores[S.me.name]||0} 分` : '';
+  const ps = $('pState'); ps.className = 'p-state' + (st === 'won' ? ' won' : '');
+  ps.textContent = S.board && S.final ? '遊戲結束，看投影幕的總排名！'
+    : st === 'idle' ? '等新人開始畫，準備好！'
+    : st === 'open' ? '看投影幕，猜到就快打！'
+    : st === 'won' ? `${S.winner.name} 搶答成功！答案：${q.show || q.answers[0]}`
+    : `${S.timeUp ? '時間到！' : ''}答案是「${q.show || q.answers[0]}」`;
+  $('pInput').disabled = $('pSend').disabled = st !== 'open';
+  if(S.me.histIdx !== S.idx){ S.me.histIdx = S.idx; S.me.hist = []; msg(''); }
+  const h = $('pHist'); h.innerHTML = '';
+  S.me.hist.forEach(x => { const li = document.createElement('li'); if(x.hit) li.className = 'hit';
+    const a = document.createElement('div'); a.textContent = x.text; const s = document.createElement('span'); s.textContent = x.res; li.append(a, s); h.appendChild(li); });
+  renderTimer();
+}
+
+/* ========== 題目設定 ========== */
+function renderSetup(){
+  $('setSec').value = S.seconds;
+  const box = $('qList'); box.innerHTML = '';
+  S.questions.forEach((q,i) => {
+    const d = document.createElement('div'); d.className = 'qitem' + (i === S.idx ? ' cur' : '');
+    d.innerHTML = `<div class="qitem-head"><b></b><span class="acts"><button class="tbtn" data-a="up" aria-label="上移">↑</button><button class="tbtn" data-a="down" aria-label="下移">↓</button><button class="tbtn" data-a="del">刪除</button></span></div>
+      <label>題目</label><input class="field" data-f="q" maxlength="60">
+      <label>正確答案（可以填好幾個，用「、」或逗號分開）</label><input class="field" data-f="answers" maxlength="120">
+      <div class="hint">比對時會忽略空格、標點、全形半形；答案裡包含任一個就算對</div>
+      <label>公布時顯示的答案（可不填，預設用第一個）</label><input class="field" data-f="show" maxlength="40">`;
+    d.querySelector('b').textContent = `第 ${i+1} 題` + (i === S.idx ? '（目前這題）' : '');
+    d.querySelector('[data-f=q]').value = q.q;
+    d.querySelector('[data-f=answers]').value = q.answers.join('、');
+    d.querySelector('[data-f=show]').value = q.show || '';
+    d.querySelectorAll('[data-f]').forEach(inp => inp.addEventListener('input', () => {
+      const f = inp.dataset.f;
+      if(f === 'answers') q.answers = inp.value.split(/[、,，;；\/]/).map(s => s.trim()).filter(Boolean);
+      else q[f] = inp.value.trim();
+      commit();
+    }));
+    d.querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const a = b.dataset.a, arr = S.questions;
+      if(a === 'del'){ if(b.dataset.arm){ arr.splice(i,1); if(S.idx >= arr.length) S.idx = Math.max(0, arr.length-1); commit(); renderSetup(); } else { b.dataset.arm = 1; b.textContent = '確定刪除？'; b.style.color = 'var(--red)'; } return; }
+      const j = a === 'up' ? i-1 : i+1; if(j < 0 || j >= arr.length) return;
+      [arr[i], arr[j]] = [arr[j], arr[i]]; commit(); renderSetup();
+    });
+    box.appendChild(d);
+  });
+}
+$('setSec').addEventListener('input', e => { const v = Math.max(0, Math.min(600, parseInt(e.target.value,10) || 0)); S.seconds = v; commit(); });
+$('btnAddQ').onclick = () => { S.questions.push({ q:'', answers:[], show:'', wrong:[] }); commit(); renderSetup(); const all = document.querySelectorAll('.qitem'); all[all.length-1].querySelector('[data-f=q]').focus(); };
+$('btnReset').onclick = e => {
+  const b = e.currentTarget;
+  if(!b.classList.contains('arm')){ b.classList.add('arm'); b.textContent = '再按一次確認重設'; setTimeout(() => { b.classList.remove('arm'); b.textContent = '重設遊戲（清除分數和進度）'; }, 3000); return; }
+  const qs = S.questions, sec = S.seconds, me = S.me;
+  Object.assign(S, fresh(), { questions:qs, seconds:sec, me:{ name:me.name, hist:[], histIdx:-1 } });
+  boards.t.strokes = S.strokes; clearBoards();
+  b.classList.remove('arm'); b.textContent = '已重設'; commit(); renderSetup();
+};
+
+/* ========== 分頁 ========== */
+const VIEWS = ['tablet','screen','phone','setup','all'];
+function setView(v){
+  $('app').dataset.view = v;
+  document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+  if(location.hash !== '#'+v) history.replaceState(null, '', '#'+v);
+  if(v === 'setup') renderSetup();
+  requestAnimationFrame(() => { fit(boards.t); fit(boards.s); });
+}
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setView(b.dataset.view));
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if(VIEWS.includes(h)) setView(h); });
+const h0 = location.hash.slice(1);
+setView(VIEWS.includes(h0) ? h0 : (innerWidth >= 1100 ? 'all' : 'tablet'));
+const ro = new ResizeObserver(() => { fit(boards.t); fit(boards.s); });
+ro.observe(document.body);
+render();
+}
+</script>
+</body>
+</html>

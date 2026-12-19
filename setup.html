@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<title>題目設定｜婚禮你畫我猜</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body.locked main{display:none}
+main{max-width:760px;margin:0 auto;padding:0 .7rem 3rem}
+.card.s{padding:1rem;margin-bottom:.9rem}
+h2{font-size:1rem;margin:0 0 .6rem}
+.links{display:grid;gap:.5rem}
+.link{display:flex;align-items:center;gap:.5rem;background:var(--bg);border-radius:10px;padding:.55rem .7rem;font-size:.88rem}
+.link b{flex:none;width:4.5em}
+.link a{flex:1;color:var(--olive);overflow-wrap:anywhere}
+.set-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.set-row .field{width:6.5rem}
+.set-row small{color:var(--muted)}
+.qitem{border:1px solid var(--line);border-radius:14px;padding:.8rem;margin-bottom:.7rem;background:#fff}
+.qitem.cur{border-color:var(--olive-2);box-shadow:0 0 0 2px var(--olive-soft)}
+.qitem-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem;gap:.4rem;flex-wrap:wrap}
+.qitem-head b{font-size:.9rem}
+.qitem-head .acts{display:flex;gap:.3rem;flex-wrap:wrap}
+.qitem-head .acts button{min-width:2.6rem}
+.qitem label{display:block;font-size:.8rem;color:var(--muted);margin:.45rem 0 .2rem}
+.qitem .hint{font-size:.75rem;color:var(--muted);margin-top:.2rem}
+.saved{font-size:.78rem;color:var(--olive);min-height:1.1em;margin-top:.3rem}
+.foot{display:flex;gap:.5rem;flex-wrap:wrap}
+.foot .btn{flex:1 1 12rem}
+.err{color:var(--red);font-size:.88rem;min-height:1.2em;margin:.3rem 0}
+</style>
+</head>
+<body class="locked">
+<main>
+  <div class="topbar"><span>題目設定</span><nav><a href="tablet.html">新人平板</a><a href="screen.html" target="_blank">投影幕</a><button class="linkbtn" id="logout">登出</button></nav></div>
+
+  <div class="card s">
+    <h2>網址</h2>
+    <div class="links">
+      <div class="link"><b>賓客</b><a id="uGuest" target="_blank"></a><button class="tbtn" id="copyGuest">複製</button></div>
+      <div class="link"><b>新人平板</b><a id="uTablet"></a></div>
+      <div class="link"><b>投影幕</b><a id="uScreen" target="_blank"></a></div>
+    </div>
+  </div>
+
+  <div class="card s">
+    <div class="set-row"><h2 style="margin:0">每題倒數</h2><input class="field" id="setSec" type="number" min="0" max="600" inputmode="numeric"> 秒 <small>填 0 就不倒數</small></div>
+  </div>
+
+  <div class="card s">
+    <h2>題目 <small style="font-weight:400;color:var(--muted)">（改了會自動儲存）</small></h2>
+    <div class="err" id="sErr"></div>
+    <div id="qList">載入中…</div>
+    <div class="foot">
+      <button class="btn" id="btnAdd">＋ 新增題目</button>
+      <button class="btn" id="btnReset">重設遊戲（清除玩家、答案和分數）</button>
+    </div>
+  </div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="setup.js"></script>
+</body>
+</html>
