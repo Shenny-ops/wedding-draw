@@ -103,7 +103,7 @@
     const lb = $('pLeaders'); lb.hidden = !(s.board && s.leaders && s.leaders.length) || !!revealing;
     if (!lb.hidden) {
       lb.innerHTML = '';
-      s.leaders.forEach((r, i) => { const li = document.createElement('li'); if (r.name === me.name) li.className = 'me';
+      s.leaders.slice(0, 8).forEach((r, i) => { const li = document.createElement('li'); if (r.name === me.name) li.className = 'me';
         const a = document.createElement('span'); a.textContent = `${i + 1}. ${r.name}`; const b = document.createElement('span'); b.textContent = r.score + ' 分';
         li.append(a, b); lb.appendChild(li); });
     }

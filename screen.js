@@ -85,7 +85,7 @@
   let boardSig = null, timers = [];
   const clearReveal = () => { timers.forEach(clearTimeout); timers = []; $('bDrum').hidden = true; stopBoardMusic(); };
   function renderBoard(p) {
-    const rows = p.leaders || [];
+    const rows = (p.leaders || []).slice(0, 8);   // 只公布前 8 名
     const sig = (p.final ? 'F' : 'B') + JSON.stringify(rows);
     if (sig === boardSig) return;                         // 內容沒變就不重畫，動畫才不會重來
     const animate = p.final && !(boardSig && boardSig[0] === 'F');
