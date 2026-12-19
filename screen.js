@@ -133,8 +133,25 @@
 
   /* 音效 */
   let actx = null;
+  // 自訂音效：答對＝correct.mp3，冠軍揭曉＝champion.mp3（冠軍那首原檔比較小聲，所以答對的音量調低一點來平衡）
+  const SFX = { correct: new Audio('sounds/correct.mp3'), champion: new Audio('sounds/champion.mp3') };
+  SFX.correct.volume = 0.6; SFX.champion.volume = 1;
+  Object.values(SFX).forEach(a => { a.preload = 'auto'; });
+  function playSfx(name) {
+    if (!actx) return;
+    Object.values(SFX).forEach(a => { if (a !== SFX[name]) a.pause(); });
+    const a = SFX[name]; try { a.currentTime = 0; } catch (e) {}
+    a.play().catch(() => {});
+  }
   $('btnSound').onclick = () => {
-    try { if (actx) { actx.close(); actx = null; } else { actx = new (window.AudioContext || window.webkitAudioContext)(); tone([523, 659, 784], .09); } }
+    try {
+      if (actx) { actx.close(); actx = null; Object.values(SFX).forEach(a => a.pause()); }
+      else {
+        actx = new (window.AudioContext || window.webkitAudioContext)(); tone([523, 659, 784], .09);
+        // 在按鈕點擊時先「解鎖」音效檔，之後瀏覽器才允許自動播放
+        Object.values(SFX).forEach(a => { a.muted = true; a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
+      }
+    }
     catch (e) { actx = null; }
     $('btnSound').textContent = actx ? '音效：開' : '開啟音效';
     $('btnSound').classList.toggle('on', !!actx);
@@ -151,7 +168,7 @@
   /* 彩帶 */
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function celebrate(big) {
-    tone(big ? [523, 659, 784, 1047, 784, 1047, 1319] : [523, 659, 784, 1047], big ? .14 : .11);
+    playSfx(big ? 'champion' : 'correct');
     if (reduce) return;
     const c = $('confetti'), r = c.getBoundingClientRect(); if (!r.width) return;
     c.width = r.width; c.height = r.height;
@@ -161,7 +178,7 @@
     (function frame(t) {
       x.clearRect(0, 0, c.width, c.height);
       ps.forEach(p => { p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); x.restore(); });
-      if (t - t0 < (big ? 6000 : 3500)) requestAnimationFrame(frame); else x.clearRect(0, 0, c.width, c.height);
+      if (t - t0 < (big ? 8000 : 4400)) requestAnimationFrame(frame); else x.clearRect(0, 0, c.width, c.height);
     })(t0);
   }
 
