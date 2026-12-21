@@ -9,6 +9,11 @@
 <link rel="stylesheet" href="style.css">
 <style>
 body.locked main{display:none}
+/* iPad 長按會選取文字、整頁變藍：平板頁全部關掉選取和長按選單（登入欄位除外） */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text}
+#tCanvas{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.autobar{display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-size:.85rem;color:var(--olive);background:var(--olive-soft);border-radius:10px;padding:.35rem .4rem .35rem .7rem}
 main{padding:0 .7rem 2rem;max-width:1180px;margin:0 auto}
 .card.t{padding:.9rem;container-type:inline-size}
 .t-grid{display:grid;gap:.8rem;grid-template-columns:minmax(0,1fr)}
@@ -80,6 +85,7 @@ details.ans div{margin-top:.3rem;color:var(--ink)}
           <button class="btn" id="btnReveal">公布答案</button>
           <button class="btn" id="btnNext">下一題 →</button>
         </div>
+        <div class="autobar" id="tAuto" hidden><span id="tAutoTxt"></span><button class="linkbtn" id="btnCancelAuto">取消自動開始</button></div>
         <button class="btn" id="btnHint">顯示提示</button>
         <div class="hintbar" id="tHint" hidden></div>
         <button class="btn" id="btnBoard">顯示排行榜</button>

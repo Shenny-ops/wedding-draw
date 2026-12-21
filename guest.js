@@ -25,6 +25,7 @@
       const r = await rpc('game_join', { p_name: n });
       if (!r.ok) { $('pJoinMsg').textContent = r.reason === 'full' ? '人數已滿' : '名字要 1～12 個字'; return; }
       me = { id: r.id, secret: r.secret, name: r.name }; saveMe(); showScreen(); poll();
+      if (r.rejoined) msg(`歡迎回來，${r.name}！分數已經幫你接上`, 'ok');
     } catch (e2) { $('pJoinMsg').textContent = err(e2); }
     finally { $('pJoinBtn').disabled = false; }
   };
@@ -95,7 +96,7 @@
     if (s.board && s.final) { if (!finalAt) finalAt = Date.now(); } else finalAt = 0;
     const revealing = finalAt && Date.now() - finalAt < 11000;   // 投影幕揭曉完才在手機顯示排名
     ps.textContent = s.board && s.final ? (revealing ? '總排名揭曉中，快看投影幕！' : '遊戲結束，謝謝你一起玩！')
-      : s.status === 'idle' ? '等新人開始畫，準備好！'
+      : s.status === 'idle' ? (s.auto_start_at ? '馬上就要開始了，準備好！' : '等新人開始畫，準備好！')
       : open ? '看投影幕，猜到就快打！'
       : s.status === 'won' ? `${s.winner} 搶答成功！答案：${s.answer || ''}`
       : `${s.time_up ? '時間到！' : ''}答案是「${s.answer || ''}」`;

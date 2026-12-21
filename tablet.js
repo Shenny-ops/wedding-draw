@@ -82,11 +82,20 @@
     });
     tick();
   }
+  let autoSent = null;
   function tick() {
     if (!pub) return;
     const st = pub.status, ts = $('tStatus');
+    // 按「下一題」後 10 秒自動開始搶答
+    const autoSec = st === 'idle' && pub.auto_start_at ? secondsLeft(pub.auto_start_at) : null;
+    $('tAuto').hidden = autoSec === null;
+    if (autoSec !== null) {
+      $('tAutoTxt').textContent = `${autoSec} 秒後自動開始搶答`;
+      $('btnStart').textContent = `馬上開始（${autoSec}）`;
+      if (autoSec === 0 && autoSent !== pub.round) { autoSent = pub.round; act('game_admin_start'); }
+    } else if (st === 'idle') $('btnStart').textContent = '開始搶答';
     const sec = st === 'open' && pub.ends_at ? secondsLeft(pub.ends_at) : null;
-    ts.textContent = st === 'open' ? (sec !== null ? `搶答中・剩 ${sec} 秒` : '搶答中') : st === 'won' ? `${pub.winner} 答對了` : st === 'revealed' ? (pub.time_up ? '時間到' : '已公布答案') : '等待開始';
+    ts.textContent = st === 'open' ? (sec !== null ? `搶答中・剩 ${sec} 秒` : '搶答中') : st === 'won' ? `${pub.winner} 答對了` : st === 'revealed' ? (pub.time_up ? '時間到' : '已公布答案') : autoSec !== null ? `準備中・${autoSec} 秒後開始` : '等待開始';
     ts.className = 'pill ' + (st === 'open' ? (sec !== null && sec <= 10 ? 'urgent' : 'open') : st === 'idle' ? '' : 'won');
     if (sec === 0 && revealSent !== pub.round) { revealSent = pub.round; rpc('game_admin_reveal', { p_time_up: true }).then(refresh).catch(() => {}); }
   }
@@ -94,6 +103,7 @@
 
   /* 按鈕 */
   $('btnStart').onclick = () => act('game_admin_start');
+  $('btnCancelAuto').onclick = () => act('game_admin_cancel_auto');
   $('btnReveal').onclick = () => act('game_admin_reveal', { p_time_up: false });
   $('btnNext').onclick = async () => {
     const last = pub.index >= pub.total;
@@ -120,6 +130,10 @@
 
   const c = $('tCanvas');
   const pos = e => { const r = c.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)]; };
+  // 擋掉 iPad 長按選取／放大鏡
+  c.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
+  document.addEventListener('selectstart', e => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
+  document.addEventListener('contextmenu', e => { if (e.target === c) e.preventDefault(); });
   c.addEventListener('pointerdown', e => {
     if (penOnly && e.pointerType === 'touch') return;
     e.preventDefault(); c.setPointerCapture(e.pointerId);

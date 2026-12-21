@@ -155,6 +155,27 @@ check('提示：倒數剩一半（短題目）自動出現字數提示', st.get(
 run('select public.game_admin_set_seconds(90)', *adm)
 expect_err('提示太長會被擋', "update public.game_questions set hint = repeat('長', 41)", *adm, contains='check')
 
+# 同名重新加入
+run('select public.game_admin_reset()', *adm)
+a1 = j("public.game_join('Amy')"); a2 = j("public.game_join('  amy ')")
+check('同名（不分大小寫）重新加入會拿回原本的玩家', a1.get('id') == a2.get('id') and a2.get('rejoined') is True, (a1, a2))
+b1 = j("public.game_join('Ben')")
+check('不同名字還是不同玩家', b1.get('id') != a1.get('id'))
+ok, out = run('select count(*) from public.game_players', *adm)
+check('同名不會多出一個玩家', out.splitlines()[-1] == '2', out)
+
+# 自動開始
+run('select public.game_admin_next()', *adm)
+st = j('public.game_public_state()')
+check('按下一題後會排定 10 秒後自動開始', st.get('status') == 'idle' and st.get('auto_start_at') is not None, st)
+expect_err('賓客不能取消自動開始', 'select public.game_admin_cancel_auto()', *anon, contains='permission denied')
+expect_err('陌生登入者不能取消自動開始', 'select public.game_admin_cancel_auto()', *stg, contains='權限不足')
+run('select public.game_admin_cancel_auto()', *adm)
+check('新人可以取消自動開始', j('public.game_public_state()').get('auto_start_at') is None)
+run('select public.game_admin_next()', *adm); run('select public.game_admin_start()', *adm)
+st = j('public.game_public_state()')
+check('開始搶答後自動開始時間清掉', st.get('status') == 'open' and st.get('auto_start_at') is None, st)
+
 # 重設
 run('select public.game_admin_reset()', *adm)
 st = j(f"public.game_public_state('{p1['id']}')")

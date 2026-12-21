@@ -33,9 +33,10 @@
         ends_at: iso(s.ends_at), now: iso(Date.now()), seconds: s.seconds, time_up: tu, winner: w ? w.name : null,
         answer: (st === 'won' || st === 'revealed') && q ? (q.show_answer || q.answers[0]) : null, board: s.board, final: s.final,
         leaders: s.board ? db.players.filter(p => p.score > 0).sort((x, y) => y.score - x.score).slice(0, 8).map(p => ({ name: p.name, score: p.score })) : null,
-        hint, hint_shown: !!s.hint_shown, my_score: me ? me.score : null, player_ok: !(a && a.p_player) || !!me };
+        hint, hint_shown: !!s.hint_shown, auto_start_at: st === 'idle' ? iso(s.auto_start_at) : null, my_score: me ? me.score : null, player_ok: !(a && a.p_player) || !!me };
     },
-    game_join(db, a) { const n = (a.p_name || '').trim(); if (!n || n.length > 12) return { ok: false, reason: 'bad_name' }; const p = { id: uuid(), secret: uuid(), name: n, score: 0, last: 0 }; db.players.push(p); return { ok: true, id: p.id, secret: p.secret, name: n }; },
+    game_join(db, a) { const n = (a.p_name || '').trim(); if (!n || n.length > 12) return { ok: false, reason: 'bad_name' };
+      const ex = db.players.find(p => p.name.toLowerCase() === n.toLowerCase()); if (ex) return { ok: true, id: ex.id, secret: ex.secret, name: ex.name, rejoined: true }; const p = { id: uuid(), secret: uuid(), name: n, score: 0, last: 0 }; db.players.push(p); return { ok: true, id: p.id, secret: p.secret, name: n }; },
     game_rename(db, a) { const p = db.players.find(p => p.id === a.p_id && p.secret === a.p_secret); if (!p) return { ok: false, reason: 'no_player' }; p.name = a.p_name.trim(); return { ok: true, name: p.name }; },
     game_submit(db, a) {
       const p = db.players.find(p => p.id === a.p_id && p.secret === a.p_secret); if (!p) return { ok: false, reason: 'no_player' };
@@ -49,12 +50,13 @@
       return { ok: true, correct: ok, first };
     },
     game_admin_start(db) { const s = db.state; if (s.status !== 'idle') return; const q = curQ(db); if (!q) throw { message: '還沒有題目' };
-      Object.assign(s, { question_id: q.id, status: 'open', round_id: uuid(), ends_at: s.seconds ? Date.now() + s.seconds * 1000 : null, time_up: false, winner_guess_id: null, board: false, final: false, hint_shown: false }); },
+      Object.assign(s, { question_id: q.id, status: 'open', round_id: uuid(), ends_at: s.seconds ? Date.now() + s.seconds * 1000 : null, time_up: false, winner_guess_id: null, board: false, final: false, hint_shown: false, auto_start_at: null }); },
     game_admin_reveal(db, a) { if (db.state.status === 'open') Object.assign(db.state, { status: 'revealed', time_up: !!a.p_time_up }); },
     game_admin_next(db) { const l = sorted(db), i = l.indexOf(curQ(db)); if (i >= l.length - 1) Object.assign(db.state, { board: true, final: true });
-      else Object.assign(db.state, { question_id: l[i + 1].id, status: 'idle', ends_at: null, time_up: false, winner_guess_id: null, board: false, final: false, hint_shown: false, strokes: [], round_id: uuid() }); },
+      else Object.assign(db.state, { auto_start_at: Date.now() + 10000, question_id: l[i + 1].id, status: 'idle', ends_at: null, time_up: false, winner_guess_id: null, board: false, final: false, hint_shown: false, strokes: [], round_id: uuid() }); },
     game_admin_mark(db, a) { const s = db.state; if (s.winner_guess_id || !['open', 'revealed'].includes(s.status)) return; const g = db.guesses.find(g => g.id === a.p_guess && g.round_id === s.round_id); if (!g) return;
       g.is_correct = g.manual = true; s.status = 'won'; s.winner_guess_id = g.id; db.players.find(p => p.id === g.player_id).score++; },
+    game_admin_cancel_auto(db) { db.state.auto_start_at = null; },
     game_admin_hint(db) { if (db.state.status === 'open') db.state.hint_shown = true; },
     game_admin_board(db, a) { db.state.board = !!a.p_on; if (!a.p_on) db.state.final = false; },
     game_admin_save_strokes(db, a) { db.state.strokes = a.p_strokes; },

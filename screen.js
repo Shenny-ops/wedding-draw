@@ -125,13 +125,18 @@
     at(t + 1800, () => $('bThanks').classList.remove('hide'));
   }
 
-  let lastTick = -1;
+  let lastTick = -1, autoSent = null, autoWait = 0;
   function tick() {
     if (!pub) return;
     const st = pub.status, timed = st === 'open' && pub.ends_at, sec = timed ? secondsLeft(pub.ends_at) : 0, urgent = timed && sec <= 10;
     const tm = $('sTimer');
     tm.className = 's-timer' + (timed ? (urgent ? ' urgent' : '') : ' off');
-    tm.textContent = timed ? fmt(sec) : st === 'open' ? '不限時' : STATUS[st];
+    const autoSec = st === 'idle' && pub.auto_start_at ? secondsLeft(pub.auto_start_at) : null;
+    tm.textContent = timed ? fmt(sec) : st === 'open' ? '不限時' : autoSec !== null ? `${autoSec} 秒後開始` : STATUS[st];
+    // 備援：平板沒有自動開始的話，投影幕晚 2 秒幫忙開始（資料庫只會開始一次）
+    if (autoSec === 0 && pub.auto_start_at && autoSent !== pub.round) {
+      if (!autoWait) autoWait = setTimeout(() => { autoWait = 0; autoSent = pub.round; rpc('game_admin_start').catch(() => {}); }, 2000);
+    }
     $('sBar').classList.toggle('urgent', !!urgent);
     $('sBar').firstElementChild.style.width = timed ? Math.min(100, sec / pub.seconds * 100) + '%' : (st === 'open' ? '100%' : '0');
     if (timed && sec <= 5 && sec > 0 && sec !== lastTick) { lastTick = sec; tone([880], 0); }

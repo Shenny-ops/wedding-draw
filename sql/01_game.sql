@@ -66,6 +66,10 @@ insert into public.game_state (id) values (1) on conflict (id) do nothing;
 -- 提示功能（之後加的欄位，用 add column if not exists 才能重複執行）
 alter table public.game_questions add column if not exists hint text not null default '';
 alter table public.game_state add column if not exists hint_shown boolean not null default false;
+-- 自動開始：按「下一題」後 10 秒自動開放搶答
+alter table public.game_state add column if not exists auto_start_at timestamptz;
+-- 同名玩家：重新加入時用名字找回原本的玩家（不分大小寫、前後空白）
+create index if not exists game_players_name_idx on public.game_players (lower(name));
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'game_questions_hint_len') then
     alter table public.game_questions add constraint game_questions_hint_len check (char_length(hint) <= 40);
@@ -168,6 +172,7 @@ begin
     'time_up', tu, 'winner', win,
     'answer', case when st in ('won','revealed') then coalesce(nullif(q.show_answer, ''), q.answers[1]) end,
     'board', s.board, 'final', s.final, 'leaders', leaders, 'hint', hint, 'hint_shown', s.hint_shown,
+    'auto_start_at', case when st = 'idle' then s.auto_start_at end,
     'my_score', my, 'player_ok', (p_player is null or my is not null));
 end $$;
 
@@ -178,6 +183,11 @@ declare n text := btrim(regexp_replace(coalesce(p_name, ''), '[[:cntrl:]]', '', 
 begin
   if char_length(n) < 1 or char_length(n) > 12 then
     return jsonb_build_object('ok', false, 'reason', 'bad_name');
+  end if;
+  -- 同名的人重新進來（例如手機畫面跳掉、換了瀏覽器），沿用原本的玩家和分數
+  select * into p from public.game_players where lower(name) = lower(n) order by created_at limit 1;
+  if p.id is not null then
+    return jsonb_build_object('ok', true, 'id', p.id, 'secret', p.secret, 'name', p.name, 'rejoined', true);
   end if;
   if (select count(*) from public.game_players) >= 1000 then
     return jsonb_build_object('ok', false, 'reason', 'full');
@@ -252,7 +262,7 @@ begin
   update public.game_state set
     question_id = qid, status = 'open', round_id = gen_random_uuid(),
     ends_at = case when seconds > 0 then now() + make_interval(secs => seconds) end,
-    time_up = false, winner_guess_id = null, board = false, final = false, hint_shown = false, updated_at = now()
+    time_up = false, winner_guess_id = null, board = false, final = false, hint_shown = false, auto_start_at = null, updated_at = now()
   where id = 1;
 end $$;
 
@@ -281,6 +291,7 @@ begin
   else
     update public.game_state set question_id = nxt, status = 'idle', ends_at = null, time_up = false,
       winner_guess_id = null, board = false, final = false, hint_shown = false, strokes = '[]'::jsonb,
+      auto_start_at = now() + interval '10 seconds',
       round_id = gen_random_uuid(), updated_at = now()
     where id = 1;
   end if;
@@ -299,6 +310,13 @@ begin
   update public.game_guesses set is_correct = true, manual = true where id = g.id;
   update public.game_state set status = 'won', winner_guess_id = g.id, updated_at = now() where id = 1;
   update public.game_players set score = score + 1 where id = g.player_id;
+end $$;
+
+create or replace function public.game_admin_cancel_auto() returns void
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  perform public.game_require_admin();
+  update public.game_state set auto_start_at = null, updated_at = now() where id = 1;
 end $$;
 
 create or replace function public.game_admin_hint() returns void
@@ -339,7 +357,7 @@ begin
   if not exists (select 1 from public.game_questions where id = p_question) then return; end if;
   update public.game_state set question_id = p_question, status = 'idle', ends_at = null, time_up = false,
     winner_guess_id = null, board = false, final = false, hint_shown = false, strokes = '[]'::jsonb,
-    round_id = gen_random_uuid(), updated_at = now() where id = 1;
+    auto_start_at = null, round_id = gen_random_uuid(), updated_at = now() where id = 1;
 end $$;
 
 -- 重設遊戲：清掉所有玩家、答案、分數，回到第一題（題目保留）
@@ -349,7 +367,7 @@ begin
   perform public.game_require_admin();
   update public.game_state set question_id = null, status = 'idle', ends_at = null, time_up = false,
     winner_guess_id = null, board = false, final = false, hint_shown = false, strokes = '[]'::jsonb,
-    round_id = gen_random_uuid(), updated_at = now() where id = 1;
+    auto_start_at = null, round_id = gen_random_uuid(), updated_at = now() where id = 1;
   delete from public.game_guesses where true;
   delete from public.game_players where true;
 end $$;
@@ -391,7 +409,7 @@ revoke execute on function
   public.game_join(text), public.game_rename(uuid, uuid, text), public.game_submit(uuid, uuid, text),
   public.game_require_admin(), public.game_admin_start(), public.game_admin_reveal(boolean), public.game_admin_next(),
   public.game_admin_mark(bigint), public.game_admin_board(boolean), public.game_admin_save_strokes(jsonb),
-  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset(), public.game_admin_hint()
+  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset(), public.game_admin_hint(), public.game_admin_cancel_auto()
   from public, anon, authenticated;
 
 grant execute on function public.game_public_state(uuid), public.game_join(text),
@@ -399,7 +417,7 @@ grant execute on function public.game_public_state(uuid), public.game_join(text)
 grant execute on function public.game_is_admin(), public.game_answers_ok(text[]),
   public.game_admin_start(), public.game_admin_reveal(boolean), public.game_admin_next(),
   public.game_admin_mark(bigint), public.game_admin_board(boolean), public.game_admin_save_strokes(jsonb),
-  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset(), public.game_admin_hint() to authenticated;
+  public.game_admin_set_seconds(int), public.game_admin_goto(uuid), public.game_admin_reset(), public.game_admin_hint(), public.game_admin_cancel_auto() to authenticated;
 
 -- ---------- 即時畫筆頻道：只有管理員能收、能送 ----------
 do $$ begin
@@ -411,6 +429,22 @@ do $$ begin
     execute $p$create policy game_draw_write on realtime.messages for insert to authenticated
               with check (realtime.topic() = 'game-draw' and public.game_is_admin())$p$;
   end if;
+end $$;
+
+-- ---------- 合併已經重複的同名玩家（分數加總、答案紀錄併到最早加入的那位） ----------
+do $$
+declare d record;
+begin
+  for d in
+    select p.id, k.keep_id from public.game_players p
+    join (select lower(name) lname, (array_agg(id order by created_at))[1] keep_id
+            from public.game_players group by lower(name) having count(*) > 1) k
+      on lower(p.name) = k.lname and p.id <> k.keep_id
+  loop
+    update public.game_players set score = score + (select score from public.game_players where id = d.id) where id = d.keep_id;
+    update public.game_guesses set player_id = d.keep_id where player_id = d.id;
+    delete from public.game_players where id = d.id;
+  end loop;
 end $$;
 
 -- ---------- 範例題目（只有在完全沒有題目時才會加） ----------
